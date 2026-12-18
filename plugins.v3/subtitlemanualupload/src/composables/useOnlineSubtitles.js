@@ -13,8 +13,8 @@ import {
   providerPriority,
 } from '../utils/onlineResult'
 
-const ONLINE_PROVIDER_TIMEOUT_MS = 25000
-const ONLINE_DOWNLOAD_TIMEOUT_MS = 35000
+const ONLINE_PROVIDER_TIMEOUT_MS = 60000
+const ONLINE_DOWNLOAD_TIMEOUT_MS = 60000
 const DOWNLOAD_STATUS_INTERVAL_MS = 1200
 
 export function useOnlineSubtitles({

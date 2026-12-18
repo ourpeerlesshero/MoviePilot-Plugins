@@ -176,6 +176,20 @@ def _search_titles_by_region(media: Dict[str, Any], targets: List[Dict[str, Any]
         "japanese": japanese_titles,
         "korean": korean_titles,
     }.get(bucket, [])
+    if bucket == "western":
+        primary_english = _unique_keywords([
+            item for item in [*explicit_english_titles, *original_titles]
+            if _looks_english_title(item) and item.isascii()
+        ])
+        if not primary_english:
+            primary_english = [item for item in all_titles if _looks_english_title(item) and item.isascii()]
+        western_primary = _unique_keywords([
+            *primary_english,
+            *original_titles,
+            *chinese_titles,
+        ])
+        if western_primary:
+            return western_primary
     ordered = [
         *explicit_english_titles,
         *original_titles,

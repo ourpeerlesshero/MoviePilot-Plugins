@@ -160,10 +160,10 @@ from .runtime.shell_helpers import install_shell_helpers
 
 
 class SubtitleManualUpload(_PluginBase):
-    plugin_name = "海拉鲁字幕大师"
+    plugin_name = "海拉鲁字幕大师-Fix"
     plugin_desc = "脱胎自 ChineseSubFinder，支持字幕搜索、上传、匹配、改名与智能调轴。"
-    plugin_icon = "https://raw.githubusercontent.com/ifsherlock/MoviePilot-Plugins/main/icons/hyrule-subtitle-master.png"
-    plugin_version = "1.2.27"
+    plugin_icon = "https://raw.githubusercontent.com/ourpeerlesshero/MoviePilot-Plugins/main/icons/hyrule-subtitle-master.png"
+    plugin_version = "1.2.28"
     plugin_author = "ifsherlock"
     author_url = "https://github.com/ifsherlock"
     plugin_config_prefix = "subtitlemanualupload_"

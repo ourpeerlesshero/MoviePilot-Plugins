@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+import time
+import types
+from pathlib import Path
+
+
+def _load_v3_online_module():
+    root = Path(__file__).resolve().parents[1]
+    plugin_root = root / "plugins.v3" / "subtitlemanualupload"
+    pkg_name = "subtitlemanualupload_v3_fix_testpkg"
+    if pkg_name in sys.modules:
+        return sys.modules[f"{pkg_name}.online.online_subtitle"]
+
+    app_module = types.ModuleType("app")
+    sdk_module = types.ModuleType("app.sdk")
+    config_module = types.ModuleType("app.sdk.config")
+    config_module.settings = types.SimpleNamespace(PROXY=None, PROXY_SERVER=None)
+    log_module = types.ModuleType("app.sdk.logging")
+    log_module.logger = types.SimpleNamespace(
+        info=lambda *args, **kwargs: None,
+        warning=lambda *args, **kwargs: None,
+        error=lambda *args, **kwargs: None,
+    )
+    sys.modules.setdefault("app", app_module)
+    sys.modules.setdefault("app.sdk", sdk_module)
+    sys.modules.setdefault("app.sdk.config", config_module)
+    sys.modules.setdefault("app.sdk.logging", log_module)
+
+    pkg = types.ModuleType(pkg_name)
+    pkg.__path__ = [str(plugin_root)]
+    sys.modules[pkg_name] = pkg
+
+    for sub in ("online", "online_subtitles", "online_subtitles.providers", "online_subtitles.captcha"):
+        sub_mod = types.ModuleType(f"{pkg_name}.{sub}")
+        sub_mod.__path__ = [str(plugin_root / sub.replace(".", "/"))]
+        sys.modules[f"{pkg_name}.{sub}"] = sub_mod
+
+    spec = importlib.util.spec_from_file_location(
+        f"{pkg_name}.online.online_subtitle",
+        plugin_root / "online" / "online_subtitle.py",
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class _FakeFetcher:
+    use_proxy = False
+
+    def __init__(self, pages=None):
+        self.pages = pages or {}
+        self.requested = []
+
+    def get_text(self, url, *, referer=""):
+        self.requested.append(url)
+        for marker, body in self.pages.items():
+            if marker in url:
+                return 200, body, url
+        return 404, "", url
+
+    def close(self):
+        return None
+
+
+def test_v3_subhd_relevant_detail_candidates_accepts_single_season_tv_poster_alt():
+    module = _load_v3_online_module()
+    search_html = """
+    <a href='/d/36243809'><img alt="嗜血法医：杀魔复生 第一季 Dexter: Resurrection"></a>
+    <a href='/d/35225519'><img alt="嗜血法医：杀魔新生 Dexter: New Blood"></a>
+    <a href='/d/35225519'><img alt="嗜血法医：杀魔新生 Dexter: New Blood"></a>
+    """
+    targets = [
+        {
+            "media_type": "tv",
+            "title": "嗜血法医：杀魔新生",
+            "original_title": "Dexter: New Blood",
+            "season": 1,
+            "episode": ep,
+            "year": 2021,
+        }
+        for ep in range(1, 11)
+    ]
+
+    candidates = module.SubHDProvider._relevant_detail_candidates(search_html, "Dexter: New Blood S01", targets)
+    assert candidates == ["35225519"]
+
+
+def test_v3_subhd_tv_fetches_one_detail_page_when_search_page_has_few_results():
+    module = _load_v3_online_module()
+    search_html = """
+    <a href='/d/35225519'><img alt="嗜血法医：杀魔新生 Dexter: New Blood"></a>
+    <a href='/a/PuDP8N'>Dexter - New Blood (2021) S01</a>
+    """
+    detail_html = """
+    <a href="https://www.imdb.com/title/tt14164730">tt14164730</a>
+    <a href='/a/PuDP8N'>Dexter - New Blood (2021) S01</a>
+    <a href='/a/OyMfbJ'>嗜血法医：杀魔新生.S01E01-S01E10.中英双语字幕</a>
+    <a href='/a/8gUYxR'>嗜血法医：杀魔新生.Dexter.New.Blood.S01E01.1080p</a>
+    <a href='/a/QR9cSA'>嗜血法医：杀魔新生.Dexter.New.Blood.S01E02.1080p</a>
+    """
+    fetcher = _FakeFetcher({"/search/": search_html, "/d/35225519": detail_html})
+    provider = module.SubHDProvider(fetcher)
+    targets = [
+        {
+            "media_type": "tv",
+            "title": "嗜血法医：杀魔新生",
+            "original_title": "Dexter: New Blood",
+            "season": 1,
+            "episode": ep,
+            "year": 2021,
+        }
+        for ep in range(1, 11)
+    ]
+
+    results = provider.search("Dexter: New Blood S01", targets, "batch")
+    ids = [item.result_id for item in results]
+    assert "PuDP8N" in ids
+    assert "OyMfbJ" in ids
+    assert "8gUYxR" in ids
+    assert "QR9cSA" in ids
+    assert sum(1 for u in fetcher.requested if "/d/35225519" in u) == 1
+
+
+def test_v3_subhd_tv_episode_exact_match_skips_extra_detail_fetch():
+    module = _load_v3_online_module()
+    search_html = """
+    <a href='/d/35225519'><img alt="嗜血法医：杀魔新生 Dexter: New Blood"></a>
+    <a href='/a/8gUYxR'>嗜血法医：杀魔新生.Dexter.New.Blood.S01E01.1080p</a>
+    """
+    fetcher = _FakeFetcher({"/search/": search_html})
+    provider = module.SubHDProvider(fetcher)
+    targets = [
+        {
+            "media_type": "tv",
+            "title": "嗜血法医：杀魔新生",
+            "original_title": "Dexter: New Blood",
+            "season": 1,
+            "episode": 1,
+            "year": 2021,
+        }
+    ]
+
+    results = provider.search("Dexter: New Blood S01E01", targets, "episode")
+    assert [item.result_id for item in results] == ["8gUYxR"]
+    assert len(fetcher.requested) == 1
+
+
+def test_v3_subhd_movie_direct_hit_skips_extra_detail_fetch():
+    module = _load_v3_online_module()
+    search_html = """
+    <a href='/d/36860212'><img alt="揭秘日 Disclosure Day"></a>
+    <a href='/a/vlSDLm'>Disclosure.Day.2026.2160p 简体中文字幕</a>
+    """
+    fetcher = _FakeFetcher({"/search/": search_html})
+    provider = module.SubHDProvider(fetcher)
+    targets = [{"media_type": "movie", "title": "揭秘日", "original_title": "Disclosure Day", "year": "2026"}]
+
+    results = provider.search("揭秘日", targets, "movie")
+    assert [item.result_id for item in results] == ["vlSDLm"]
+    assert len(fetcher.requested) == 1
+
+
+def test_v3_western_keywords_exclude_non_english_non_chinese_translations():
+    module = _load_v3_online_module()
+    media = {
+        "media_type": "tv",
+        "title": "嗜血法医：杀魔新生",
+        "original_title": "Dexter: New Blood",
+        "original_language": "en",
+        "origin_country": ["US"],
+        "translations": [
+            {"iso_639_1": "pt", "data": {"title": "Dexter: Sangue Novo"}},
+            {"iso_639_1": "ko", "data": {"title": "덱스터: 뉴 블러드"}},
+            {"iso_639_1": "ru", "data": {"title": "Декстер: Новая кровь"}},
+            {"iso_639_1": "zh", "data": {"title": "嗜血法医：杀魔新生"}},
+        ],
+    }
+    targets = [{**media, "season": 1, "episode": ep} for ep in range(1, 11)]
+
+    keywords = module.build_search_keywords(media, targets, "batch")
+    assert keywords == ["Dexter: New Blood S01", "嗜血法医：杀魔新生 S01"]
+
+
+def test_v3_subhd_batch_parse_performance_with_80_duplicate_detail_links():
+    module = _load_v3_online_module()
+    repeated_details = "\n".join(
+        "<a href='/d/35225519'><img alt='嗜血法医：杀魔新生 Dexter: New Blood'></a>"
+        for _ in range(80)
+    )
+    repeated_subs = "\n".join(
+        "<a href='/a/PuDP8N'>Dexter - New Blood (2021) S01</a>"
+        for _ in range(40)
+    )
+    html_body = repeated_details + "\n" + repeated_subs
+    targets = [
+        {
+            "media_type": "tv",
+            "title": "嗜血法医：杀魔新生",
+            "original_title": "Dexter: New Blood",
+            "season": 1,
+            "episode": ep,
+            "year": 2021,
+            "aliases": [f"Alias {i}" for i in range(40)],
+        }
+        for ep in range(1, 11)
+    ]
+
+    t0 = time.perf_counter()
+    details = module.SubHDProvider._relevant_detail_candidates(html_body, "Dexter: New Blood S01", targets)
+    elapsed = time.perf_counter() - t0
+    assert details == ["35225519"]
+    assert elapsed < 1.0
