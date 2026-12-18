@@ -3,7 +3,7 @@
     "name": "海拉鲁字幕大师-Fix",
     "description": "支持字幕搜索、上传、匹配、改名、智能调轴与自动入库的字幕管理插件。",
     "labels": "字幕,ChineseSubFinder,媒体库,整理",
-    "version": "1.2.28",
+    "version": "1.2.29",
     "icon": "https://raw.githubusercontent.com/ourpeerlesshero/MoviePilot-Plugins/main/icons/hyrule-subtitle-master.png",
     "author": "ifsherlock",
     "author_url": "https://github.com/ifsherlock",
@@ -11,6 +11,7 @@
     "system_version": ">=3.0.0",
     "release": true,
     "history": {
+      "v1.2.29": "修复 Debian unar v1.10.8 解压部分 RAR5 字幕包静默输出 0 字节导致整包失败的问题：容器自动安装模式同时补齐 libarchive-tools (bsdtar)，unar 解压失败或内容异常时自动回退 bsdtar 完成提取；同时放宽 SubHD 浏览器下载超时（页面 30s / 下载 30s）以适配低功耗 CPU。",
       "v1.2.28": "性能优化：预计算目标匹配上下文并按 ID 去重 SubHD 链接，大幅降低批量搜索 CPU 耗时；修复单季电视剧 SubHD 详情页被季集校验误杀问题，电视剧结果较少时按需补抓详情页；欧美剧搜索词去除无意义小语种译名；前端搜索/下载超时放宽至 60 秒。",
       "v1.2.27": "优化 #35 字幕内容去重。自动写入时，同一视频已有内容完全相同的外挂字幕就保留原文件和文件名，整季字幕按集跳过重复内容。",
       "v1.2.26": "优化 #29：复用 Emby 已存轨道识别内嵌字幕与中文 PGS，区分未探测和无字幕。新入库最多等到创建后 5 分钟补查一次，不消耗重试次数，修复目录变化引起的重复入队。",

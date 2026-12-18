@@ -206,6 +206,14 @@ def find_lsar_tool(unar_tool_path: str) -> str:
     return found or ""
 
 
+def find_bsdtar_tool() -> str:
+    for candidate in ("bsdtar", "/usr/bin/bsdtar"):
+        found = shutil.which(candidate) if "/" not in candidate else (candidate if is_executable_file(Path(candidate)) else "")
+        if found:
+            return found
+    return ""
+
+
 def find_sevenzip_tool(
     *,
     configured_tool_path: Any,
@@ -270,6 +278,13 @@ class ArchiveDependencyService:
             self.set_dependency_status("skipped", "未启用 RAR 解压器自动处理，将只检测现有 unar")
             return
 
+        if self._rar_dependency_mode == "container_install":
+            if self.rar_tool() and find_bsdtar_tool():
+                self.set_dependency_status("ready", "已检测到可用 RAR 解压器 (unar + bsdtar)")
+                return
+            self.install_container_rar_tool()
+            return
+
         if self.rar_tool():
             self.set_dependency_status("ready", "已检测到可用 RAR 解压器")
             return
@@ -282,17 +297,16 @@ class ArchiveDependencyService:
             self._log_info("[SubtitleManualUpload] RAR 映射模式未检测到工具 path=%s", self._rar_tool_path)
             return
 
-        if self._rar_dependency_mode == "container_install":
-            self.install_container_rar_tool()
-            return
-
         self.set_dependency_status("skipped", "未知 RAR 依赖处理方式")
 
     def install_container_rar_tool(self) -> None:
-        self._log_info("[SubtitleManualUpload] 开始尝试在容器内安装 RAR 解压器")
+        self._log_info("[SubtitleManualUpload] 开始尝试在容器内安装 RAR 解压器 (unar + libarchive-tools)")
         install_script = r"""
 set -eu
-if command -v unar >/dev/null 2>&1; then
+need=""
+command -v unar >/dev/null 2>&1 || need="$need unar"
+command -v bsdtar >/dev/null 2>&1 || need="$need libarchive-tools"
+if [ -z "$need" ]; then
   exit 0
 fi
 if ! command -v apt-get >/dev/null 2>&1; then
@@ -301,7 +315,7 @@ if ! command -v apt-get >/dev/null 2>&1; then
 fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends unar
+apt-get install -y --no-install-recommends $need
 """
         try:
             completed = self._subprocess.run(
@@ -540,6 +554,74 @@ def extract_rar_subtitle_files_with_rarfile(
     return prepared
 
 
+def extract_archive_subtitle_files_with_bsdtar(
+    source_name: str,
+    archive_path: Path,
+    session_dir: Path,
+    bsdtar_path: str,
+    *,
+    subtitle_exts: Iterable[str],
+    hash_text: HashText,
+    decode_preview_bytes: DecodePreviewBytes,
+    run_command: Callable[..., bytes],
+    resource_limits: ArchiveResourceLimits = DEFAULT_ARCHIVE_RESOURCE_LIMITS,
+) -> List[Dict[str, Any]]:
+    prepared: List[Dict[str, Any]] = []
+    subtitle_ext_set = set(subtitle_exts)
+    guard = ArchiveResourceGuard(source_name, resource_limits)
+    list_output = run_command([bsdtar_path, "-tf", str(archive_path)])
+    member_lines = [line.strip() for line in decode_preview_bytes(list_output).splitlines() if line.strip()]
+    for line in member_lines:
+        if line.endswith("/") or line.endswith("\\"):
+            continue
+        guard.count_member(line)
+
+    extract_dir = session_dir / f"_bsdtar_{hash_text(f'{source_name}|{datetime.now().timestamp()}')[:12]}"
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        run_command([
+            bsdtar_path, "-xf", str(archive_path), "-C", str(extract_dir),
+            "--no-same-owner", "--no-same-permissions",
+        ])
+        root_resolved = extract_dir.resolve()
+        for member_index, file_path in enumerate(sorted(extract_dir.rglob("*"))):
+            if file_path.is_symlink() or not file_path.is_file():
+                continue
+            try:
+                resolved = file_path.resolve()
+                resolved.relative_to(root_resolved)
+            except ValueError:
+                continue
+            member_name = file_path.name
+            if not member_name or member_name.startswith("."):
+                continue
+            member_ext = file_path.suffix.lower()
+            if member_ext not in subtitle_ext_set:
+                continue
+            rel_member = file_path.relative_to(extract_dir).as_posix()
+            member_bytes = file_path.read_bytes()
+            validate_subtitle_content(rel_member, member_bytes)
+            guard.accept_subtitle(member_name, len(member_bytes), raw_bytes=member_bytes)
+            upload_id = hash_text(
+                f"{source_name}|bsdtar|{member_index}|{rel_member}|{len(member_bytes)}|{datetime.now().timestamp()}"
+            )
+            stored_path = session_dir / f"{upload_id}{member_ext}"
+            stored_path.write_bytes(member_bytes)
+            prepared.append(
+                {
+                    "upload_id": upload_id,
+                    "source_name": member_name,
+                    "archive_name": source_name,
+                    "archive_member": rel_member,
+                    "stored_path": str(stored_path),
+                    "ext": member_ext,
+                }
+            )
+    finally:
+        shutil.rmtree(extract_dir, ignore_errors=True)
+    return prepared
+
+
 def extract_rar_subtitle_files(
     source_name: str,
     archive_path: Path,
@@ -552,16 +634,57 @@ def extract_rar_subtitle_files(
     rar_python_package: str,
     logger_warning: Optional[WarningLogger] = None,
     resource_limits: ArchiveResourceLimits = DEFAULT_ARCHIVE_RESOURCE_LIMITS,
+    bsdtar_tool_func: Optional[Callable[[], str]] = None,
+    extract_with_bsdtar: Optional[Callable[..., List[Dict[str, Any]]]] = None,
 ) -> List[Dict[str, Any]]:
     tool_path = rar_tool_func()
+    bsdtar_path = bsdtar_tool_func() if bsdtar_tool_func else ""
     if tool_path and Path(tool_path).name.lower() == "unar":
-        return extract_command_archive_subtitle_files_func(
-            source_name,
-            archive_path,
-            session_dir,
-            tool_path,
-            resource_limits=resource_limits,
-        )
+        try:
+            return extract_command_archive_subtitle_files_func(
+                source_name,
+                archive_path,
+                session_dir,
+                tool_path,
+                resource_limits=resource_limits,
+            )
+        except ArchiveResourceLimitError:
+            raise
+        except (SubtitleContentError, ValueError) as exc:
+            if bsdtar_path and extract_with_bsdtar:
+                if logger_warning:
+                    logger_warning(
+                        "[SubtitleManualUpload] unar 解压 RAR 失败，将自动回退 bsdtar 重试 archive=%s error=%s",
+                        source_name,
+                        exc,
+                    )
+                return extract_with_bsdtar(
+                    source_name,
+                    archive_path,
+                    session_dir,
+                    bsdtar_path,
+                    resource_limits=resource_limits,
+                )
+            raise
+
+    if bsdtar_path and extract_with_bsdtar:
+        try:
+            return extract_with_bsdtar(
+                source_name,
+                archive_path,
+                session_dir,
+                bsdtar_path,
+                resource_limits=resource_limits,
+            )
+        except ArchiveResourceLimitError:
+            raise
+        except (SubtitleContentError, ValueError) as exc:
+            if logger_warning:
+                logger_warning(
+                    "[SubtitleManualUpload] bsdtar 解析 RAR 失败，将尝试回退 archive=%s error=%s",
+                    source_name,
+                    exc,
+                )
 
     if rar_python_available_func():
         try:
@@ -713,6 +836,28 @@ class ArchiveSubtitleExtractor:
             extract_command_archive_subtitle_files_func=self.extract_command_archive_subtitle_files,
             rar_python_package=self._rar_python_package,
             logger_warning=self._logger_warning,
+            resource_limits=resource_limits or self._resource_limits,
+            bsdtar_tool_func=find_bsdtar_tool,
+            extract_with_bsdtar=self.extract_archive_subtitle_files_with_bsdtar,
+        )
+
+    def extract_archive_subtitle_files_with_bsdtar(
+        self,
+        source_name: str,
+        archive_path: Path,
+        session_dir: Path,
+        bsdtar_path: str,
+        resource_limits: Optional[ArchiveResourceLimits] = None,
+    ) -> List[Dict[str, Any]]:
+        return extract_archive_subtitle_files_with_bsdtar(
+            source_name,
+            archive_path,
+            session_dir,
+            bsdtar_path,
+            subtitle_exts=self._subtitle_exts,
+            hash_text=self._hash_text,
+            decode_preview_bytes=self._archive_dependency_service._decode_preview_bytes,
+            run_command=self._archive_dependency_service.run_archive_command,
             resource_limits=resource_limits or self._resource_limits,
         )
 
