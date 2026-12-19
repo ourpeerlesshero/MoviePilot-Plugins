@@ -372,6 +372,7 @@ class SubtitleWriter:
         force_low_confidence: bool = False,
         auto_targets: Optional[Dict[str, Dict[str, Any]]] = None,
         preserve_existing: bool = False,
+        fallback_original_on_low_confidence: bool = False,
     ) -> Tuple[List[Dict[str, Any]], int, int]:
         owner = self._owner
         fixed_dir = session_dir / "timeline_fixed"
@@ -460,6 +461,22 @@ class SubtitleWriter:
                 if owner._timeline_result_blocks_auto_write(timeline_result):
                     rejection = owner._timeline_rejection_message(timeline_result)
                     if not force_low_confidence:
+                        if fallback_original_on_low_confidence:
+                            operation["timeline_result"] = timeline_result
+                            owner._set_timeline_task(
+                                operation,
+                                status="skipped",
+                                message=f"智能调轴低可信，已保留原始时间轴写入: {rejection}",
+                                timeline_result=timeline_result,
+                            )
+                            self._logger.warning(
+                                "[SubtitleManualUpload] 手动/批量写入遇到低可信调轴，保留原始时间轴继续写入 source=%s target=%s result=%s",
+                                operation["upload_info"].get("source_name"),
+                                operation["target_entry"].get("target_label"),
+                                rejection,
+                            )
+                            self.maybe_convert_operation_to_simplified(operation, simplified_dir)
+                            continue
                         owner._set_timeline_task(
                             operation,
                             status="failed",
@@ -590,13 +607,26 @@ class SubtitleWriter:
             operations=operations,
             fix_timeline=fix_timeline,
             allow_risky_offset=allow_risky_offset,
+            fallback_original_on_low_confidence=True,
         )
 
         shutil.rmtree(session_dir, ignore_errors=True)
 
+        low_confidence_unshifted = len(
+            [
+                item
+                for item in written_results
+                if item.get("timeline", {}).get("enabled")
+                and not item.get("timeline", {}).get("applied")
+                and item.get("timeline", {}).get("confidence") in {"low", "rejected"}
+            ]
+        )
+
         message = f"已写入 {len(written_results)} 个字幕文件"
         if fix_timeline:
             message += f"，智能调轴 {fixed_count} 个"
+            if low_confidence_unshifted:
+                message += f"，低可信保留原轴 {low_confidence_unshifted} 个"
         if owner._traditional_to_simplified:
             message += f"，繁转简 {simplified_count} 个"
 
@@ -658,6 +688,7 @@ class SubtitleWriter:
                 operations=operations,
                 fix_timeline=True,
                 allow_risky_offset=allow_risky_offset,
+                fallback_original_on_low_confidence=True,
             )
             self._logger.info("[SubtitleManualUpload] 匹配历史智能调轴完成 count=%s", len(operations))
         except Exception as exc:

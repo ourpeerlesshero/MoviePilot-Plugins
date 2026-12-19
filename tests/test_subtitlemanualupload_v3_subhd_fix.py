@@ -266,3 +266,207 @@ def test_v3_rar_extraction_falls_back_to_bsdtar_when_unar_returns_empty_member(t
     assert called == {"unar": 1, "bsdtar": 1}
     assert [item["source_name"] for item in result] == ["S01E05.ass"]
 
+
+def test_v3_manual_batch_timeline_low_confidence_keeps_original_instead_of_aborting(tmp_path):
+    """Manual batch upload/history timeline fix must not abort the whole season on 1 low-confidence item."""
+    from dataclasses import dataclass
+
+    plugin_root = Path(__file__).resolve().parents[1] / "plugins.v3" / "subtitlemanualupload"
+    pkg_name = "_test_v3_writer_pkg"
+    if pkg_name not in sys.modules:
+        pkg = types.ModuleType(pkg_name)
+        pkg.__path__ = [str(plugin_root)]
+        sys.modules[pkg_name] = pkg
+    for sub in ("matching", "upload"):
+        sub_full = f"{pkg_name}.{sub}"
+        if sub_full not in sys.modules:
+            sub_mod = types.ModuleType(sub_full)
+            sub_mod.__path__ = [str(plugin_root / sub)]
+            sys.modules[sub_full] = sub_mod
+
+    spec = importlib.util.spec_from_file_location(
+        f"{pkg_name}.matching.subtitle_writer",
+        plugin_root / "matching" / "subtitle_writer.py",
+    )
+    writer_mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = writer_mod
+    spec.loader.exec_module(writer_mod)
+
+    @dataclass
+    class FakeTimelineResult:
+        enabled: bool
+        applied: bool
+        reason: str
+        base: str
+        offset_seconds: float
+        scale_factor: float
+        score: float
+        confidence: str = "high"
+        score_margin: float = 0.05
+        risk_flags: list = None
+
+        def to_dict(self):
+            return {
+                "enabled": self.enabled,
+                "applied": self.applied,
+                "reason": self.reason,
+                "base": self.base,
+                "offset_seconds": self.offset_seconds,
+                "scale_factor": self.scale_factor,
+                "score": self.score,
+                "confidence": self.confidence,
+                "score_margin": self.score_margin,
+                "risk_flags": list(self.risk_flags or []),
+            }
+
+    class FakeHTTPException(Exception):
+        def __init__(self, status_code: int, detail: str):
+            super().__init__(detail)
+            self.status_code = status_code
+            self.detail = detail
+
+    class FakeLogger:
+        def __init__(self):
+            self.warnings = []
+        def info(self, *args, **kwargs):
+            pass
+        def warning(self, msg, *args, **kwargs):
+            self.warnings.append(msg % args if args else msg)
+        def error(self, *args, **kwargs):
+            pass
+
+    class FakeOwner:
+        _stream_exts = {".strm"}
+        _traditional_to_simplified = False
+        _emby_refresh_after_subtitle_write = False
+        _timeline_max_offset_seconds = 120
+        _timeline_min_offset_seconds = 0.2
+        _timeline_vad_mode = "webrtc"
+        _timeline_allow_risky_offset = False
+        _subtitle_exts = {".srt", ".ass"}
+
+        def __init__(self):
+            self.tasks = []
+            self.services = types.SimpleNamespace(
+                subtitle_inventory=lambda: types.SimpleNamespace(invalidate_directory=lambda p: None),
+                emby_refresh=lambda: None,
+            )
+
+        def _normalize_text(self, value):
+            return str(value or "").strip()
+
+        def _normalize_language_suffix(self, value):
+            return str(value or "").strip().lower() or "und"
+
+        def _set_timeline_task(self, op, *, status, message, timeline_result=None):
+            self.tasks.append((op["upload_info"]["source_name"], status, message))
+
+        def _run_timeline_fix(self, *, video_path, subtitle_path, output_path, allow_risky_offset=False):
+            if "E02" in video_path.name:
+                # Simulate low-confidence rejection (should NOT write shifted file)
+                output_path.write_text("CORRUPTED_SHIFT", encoding="utf-8")
+                return FakeTimelineResult(
+                    enabled=True, applied=False, reason="timeline alignment rejected",
+                    base="audio:webrtc", offset_seconds=0.05, scale_factor=1.0, score=0.245,
+                    confidence="low", score_margin=0.002, risk_flags=["weak_score_margin"],
+                )
+            output_path.write_text("SHIFTED_E01", encoding="utf-8")
+            return FakeTimelineResult(
+                enabled=True, applied=True, reason="timeline adjusted",
+                base="audio:webrtc", offset_seconds=1.1, scale_factor=1.0, score=0.85,
+                confidence="high", score_margin=0.2, risk_flags=[],
+            )
+
+        def _timeline_result_blocks_auto_write(self, result):
+            return result.confidence in {"low", "rejected"}
+
+        def _timeline_rejection_message(self, result):
+            return f"confidence={result.confidence} offset={result.offset_seconds:.3f}s"
+
+        def _target_from_entry(self, entry):
+            return {"label": entry["target_label"], "subtitles": []}
+
+        def _remove_ext_marks(self, video_path):
+            pass
+
+        def _invalidate_match_history_cache(self):
+            pass
+
+    session_dir = tmp_path / "session"
+    session_dir.mkdir()
+    media_dir = tmp_path / "Season 4"
+    media_dir.mkdir()
+    v1 = media_dir / "Friends - S04E01.mkv"
+    v2 = media_dir / "Friends - S04E02.mkv"
+    v1.write_text("v1", encoding="utf-8")
+    v2.write_text("v2", encoding="utf-8")
+    s1 = session_dir / "u1.ass"
+    s2 = session_dir / "u2.ass"
+    s1.write_text("ORIG_E01", encoding="utf-8")
+    s2.write_text("ORIG_E02", encoding="utf-8")
+
+    session_payload = {
+        "uploads": [
+            {"upload_id": "u1", "source_name": "Friends.S04E01.chs&eng.ass", "stored_path": str(s1), "ext": ".ass"},
+            {"upload_id": "u2", "source_name": "Friends.S04E02.chs&eng.ass", "stored_path": str(s2), "ext": ".ass"},
+        ],
+        "targets": [
+            {"id": "t1", "path": str(v1), "basename": "Friends - S04E01", "storage": "local", "target_label": "S04E01"},
+            {"id": "t2", "path": str(v2), "basename": "Friends - S04E02", "storage": "local", "target_label": "S04E02"},
+        ],
+    }
+
+    owner = FakeOwner()
+    logger = FakeLogger()
+    writer = writer_mod.SubtitleWriter(
+        owner,
+        logger=logger,
+        http_exception=FakeHTTPException,
+        load_session=lambda sid: (session_dir, session_payload),
+        timeline_fix_func=lambda **k: None,
+        timeline_result_type=FakeTimelineResult,
+        convert_subtitle_file_to_simplified=lambda src, dst: False,
+        timeline_cache_dir=lambda: tmp_path / "cache",
+    )
+
+    # 1. Manual apply_upload_session should write BOTH episodes and preserve original E02
+    payload, message = writer.apply_upload_session(
+        session_id="sess1",
+        items=[
+            {"upload_id": "u1", "target_id": "t1", "ext": ".ass", "language_suffix": "chi&eng"},
+            {"upload_id": "u2", "target_id": "t2", "ext": ".ass", "language_suffix": "chi&eng"},
+        ],
+        locked_skipped=[],
+        fix_timeline=True,
+    )
+    assert payload["count"] == 2
+    assert "低可信保留原轴 1 个" in message
+    assert (media_dir / "Friends - S04E01.chi&eng.ass").read_text(encoding="utf-8") == "SHIFTED_E01"
+    assert (media_dir / "Friends - S04E02.chi&eng.ass").read_text(encoding="utf-8") == "ORIG_E02"
+    assert any("保留原始时间轴" in w for w in logger.warnings)
+
+    # 2. Default write_operations_to_disk (auto-transfer safety) must still raise 409
+    session_dir2 = tmp_path / "session2"
+    session_dir2.mkdir()
+    s2b = session_dir2 / "u2.ass"
+    s2b.write_text("ORIG_E02", encoding="utf-8")
+    try:
+        writer.write_operations_to_disk(
+            session_dir=session_dir2,
+            operations=[{
+                "upload_info": {"upload_id": "u2", "source_name": "Friends.S04E02.chs&eng.ass", "archive_name": ""},
+                "target_entry": {"id": "t2", "path": str(v2), "basename": "Friends - S04E02", "storage": "local", "target_label": "S04E02"},
+                "video_path": v2,
+                "source_path": s2b,
+                "language_suffix": "chi&eng",
+                "destination_name": "Friends - S04E02.chi&eng.ass",
+                "destination_path": media_dir / "Friends - S04E02.chi&eng.ass",
+            }],
+            fix_timeline=True,
+        )
+    except FakeHTTPException as exc:
+        assert exc.status_code == 409
+    else:
+        raise AssertionError("default write_operations_to_disk should still raise 409 on low confidence")
+
+
