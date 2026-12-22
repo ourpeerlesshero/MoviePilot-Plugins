@@ -1,5 +1,5 @@
 import { importShared } from './__federation_fn_import-JrT3xvdd.js';
-import Config, { d as defaultOnlineProviderIds, o as onlineResultLanguageFilterCategory, a as onlineLanguageItems, b as onlineProviderItems, c as onlineResultKey, i as isOnlineResultDownloadable, e as isForeignOnlineResult, p as providerPriority, f as onlineResultLanguagePriority, g as onlineResultIdentityPriority, h as providerName, _ as _export_sfc, j as _sfc_main$g, k as _sfc_main$h, u as useMobileViewport, l as unwrapResponse, m as errorMessage, n as createSubtitleManualUploadApi, s as seasonLabel, q as formatBytes, t as timelineMetaItems, r as compactTargetName, v as historyMediaStat, w as formatMediaType, x as mediaLabel, y as timelineResultText, z as mediaStat, A as onlineResultMeta, B as providerProgressText, C as providerProgressColor, D as buildOutputName, E as rarDependencyModeLabel } from './__federation_expose_Config-CzPMkti9.js';
+import Config, { d as defaultOnlineProviderIds, o as onlineResultLanguageFilterCategory, a as onlineLanguageItems, b as onlineProviderItems, c as onlineResultKey, i as isOnlineResultDownloadable, e as isForeignOnlineResult, p as providerPriority, f as onlineResultLanguagePriority, g as onlineResultIdentityPriority, h as providerName, _ as _export_sfc, j as _sfc_main$g, k as _sfc_main$h, u as useMobileViewport, l as unwrapResponse, m as errorMessage, n as createSubtitleManualUploadApi, s as seasonLabel, q as formatBytes, t as timelineMetaItems, r as compactTargetName, v as historyMediaStat, w as formatMediaType, x as mediaLabel, y as timelineResultText, z as mediaStat, A as onlineResultMeta, B as providerProgressText, C as providerProgressColor, D as buildOutputName, E as rarDependencyModeLabel } from './__federation_expose_Config-D8oGWyXq.js';
 
 const INSTALL_HINT = '请先安装并启用';
 
@@ -1206,8 +1206,9 @@ function useMediaSearch({
 
 const {computed: computed$b,nextTick,ref: ref$c} = await importShared('vue');
 
-const ONLINE_PROVIDER_TIMEOUT_MS = 60000;
-const ONLINE_DOWNLOAD_TIMEOUT_MS = 60000;
+const ONLINE_PROVIDER_TIMEOUT_MS = 25000;
+const ONLINE_DOWNLOAD_TIMEOUT_MS = 35000;
+const SUBHD_TIMEOUT_MS = 60000;
 const DOWNLOAD_STATUS_INTERVAL_MS = 1200;
 
 function useOnlineSubtitles({
@@ -1425,7 +1426,7 @@ function useOnlineSubtitles({
             provider,
             providers: [provider],
           }),
-          ONLINE_PROVIDER_TIMEOUT_MS,
+          provider === 'subhd' ? SUBHD_TIMEOUT_MS : ONLINE_PROVIDER_TIMEOUT_MS,
           `${providerName(provider)} 搜索超时，已保留其它字幕源结果。`,
         );
         if (searchSeq !== onlineSearchSeq) return
@@ -1620,7 +1621,7 @@ function useOnlineSubtitles({
           ...onlinePayload(),
           results: selectedOnlineResults.value,
         }),
-        ONLINE_DOWNLOAD_TIMEOUT_MS,
+        selectedOnlineResults.value.some(item => item.provider === 'subhd') ? SUBHD_TIMEOUT_MS : ONLINE_DOWNLOAD_TIMEOUT_MS,
         '在线字幕源响应超时，已停止等待；可换一个结果重试，或打开手动链接下载后上传。',
       );
       const started = unwrapResponse(response) || {};
@@ -1655,7 +1656,7 @@ function useOnlineSubtitles({
     while (downloadSeq === onlineDownloadSeq) {
       const response = await withTimeout(
         api.onlineDownloadStatus({ task_id: taskId }),
-        ONLINE_DOWNLOAD_TIMEOUT_MS,
+        SUBHD_TIMEOUT_MS,
         '查询 SubHD 下载进度超时',
       );
       if (downloadSeq !== onlineDownloadSeq) return

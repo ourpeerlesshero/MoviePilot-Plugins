@@ -105,7 +105,8 @@ class SubHDProvider(BaseSubtitleProvider):
                 status,
             )
             return []
-        detail_candidates = self._relevant_detail_candidates(text, keyword, targets)
+        target_ctx = _build_target_match_context(targets)
+        detail_candidates = self._relevant_detail_candidates(text, keyword, targets, target_ctx=target_ctx)
         direct_count = len(re.findall(r'href=["\']/a/[A-Za-z0-9_-]+["\']', text or "", flags=re.I))
         logger.info(
             "[SubtitleManualUpload] SubHD 标题搜索页面解析完成 keyword=%s status=%s detail_candidates=%s relevant_detail_candidates=%s direct_candidates=%s final_host=%s",
@@ -116,36 +117,22 @@ class SubHDProvider(BaseSubtitleProvider):
             direct_count,
             _host(final_url),
         )
-        results = _dedupe_results(
-            self._parse_subtitles(
-                text,
-                final_url,
-                targets,
-                f"SubHD 标题查询 · {keyword}",
-                match_keyword=keyword,
-            )
+        results = self._parse_subtitles(
+            text,
+            final_url,
+            targets,
+            f"SubHD 标题查询 · {keyword}",
+            match_keyword=keyword,
+            target_ctx=target_ctx,
         )
+        results = _dedupe_results(results)
         if results:
-            is_tv = any(str(target.get("media_type") or "").lower() == "tv" for target in targets or [])
-            target_episode = _target_episode_from_targets(targets)
-            has_exact_episode = bool(target_episode and any(item.episode == target_episode for item in results))
-            if is_tv and detail_candidates and len(results) < 5 and not has_exact_episode:
-                try:
-                    results.extend(
-                        self._search_detail(
-                            detail_candidates[0],
-                            targets,
-                            f"SubHD 标题查询 · {keyword}",
-                            match_keyword=keyword,
-                        )
-                    )
-                except Exception as exc:
-                    logger.warning(
-                        "[SubtitleManualUpload] SubHD 补抓详情页失败，保留搜索页结果 detail_id=%s error=%s",
-                        detail_candidates[0],
-                        _compact_error_message(str(exc)),
-                    )
-            return _dedupe_results(results)[:40]
+            episode = _target_episode_from_targets(targets)
+            exact = episode and any(item.episode == episode for item in results)
+            if target_ctx["media_type"] != "tv" or len(results) >= 5 or exact:
+                return results[:40]
+            # 少量整季结果可能漏单集，只补查最相关的一页。
+            detail_candidates = detail_candidates[:1]
         for sid in detail_candidates[:4]:
             try:
                 results.extend(
@@ -154,11 +141,12 @@ class SubHDProvider(BaseSubtitleProvider):
                         targets,
                         f"SubHD 标题查询 · {keyword}",
                         match_keyword=keyword,
+                        target_ctx=target_ctx,
                     )
                 )
             except Exception as exc:
                 logger.warning(
-                    "[SubtitleManualUpload] SubHD 详情候选失败，继续下一个 detail_id=%s error=%s",
+                    "[SubtitleManualUpload] SubHD 详情候选失败 detail_id=%s error=%s",
                     sid,
                     _compact_error_message(str(exc)),
                 )
@@ -168,9 +156,10 @@ class SubHDProvider(BaseSubtitleProvider):
         return _dedupe_results(results)[:40]
 
     @staticmethod
-    def _relevant_detail_candidates(text: str, keyword: str, targets: List[Dict[str, Any]]) -> List[str]:
-        labels_by_id: Dict[str, str] = {}
-        ordered_ids: List[str] = []
+    def _relevant_detail_candidates(
+        text: str, keyword: str, targets: List[Dict[str, Any]], *, target_ctx: Optional[Dict[str, Any]] = None,
+    ) -> List[str]:
+        labels: Dict[str, List[str]] = {}
         pattern = r'<a[^>]+href=["\']/d/(\d+)["\'][^>]*>(.*?)</a>'
         for match in re.finditer(pattern, text or "", flags=re.I | re.S):
             detail_id, raw_label = match.groups()
@@ -178,33 +167,23 @@ class SubHDProvider(BaseSubtitleProvider):
             if not label:
                 alt_match = re.search(r'\balt=["\']([^"\']+)["\']', raw_label, flags=re.I)
                 label = html.unescape(alt_match.group(1)).strip() if alt_match else ""
-            if detail_id not in labels_by_id:
-                ordered_ids.append(detail_id)
-                labels_by_id[detail_id] = label
-            elif label and not labels_by_id[detail_id]:
-                labels_by_id[detail_id] = label
+            if label:
+                labels.setdefault(detail_id, []).append(label)
 
-        detail_targets = [
-            {**target, "episode": 0} if isinstance(target, dict) and target.get("episode") else target
-            for target in (targets or [])
-        ]
-        detail_ctx = _build_target_match_context(detail_targets)
-        candidates: List[str] = []
-        for detail_id in ordered_ids:
-            label = labels_by_id.get(detail_id, "")
-            if not label:
+        ctx = target_ctx or _build_target_match_context(targets)
+        matched, unnumbered = [], []
+        for detail_id, titles in labels.items():
+            label = " ".join(dict.fromkeys(titles))
+            seasons = _douban_seasons_from_text(label)
+            if seasons and ctx["seasons"] and ctx["seasons"].isdisjoint(seasons):
                 continue
             assessment = _assess_result_match(
-                title=label,
-                keyword=keyword,
-                targets=detail_targets,
-                attrs={"douban_id": detail_id},
-                _target_ctx=detail_ctx,
+                title=label, keyword=keyword, targets=targets, attrs={"douban_id": detail_id},
+                _target_ctx=ctx, detail_page=True,
             )
-            if assessment["identity_status"] == "failed":
-                continue
-            candidates.append(detail_id)
-        return candidates
+            if assessment["identity_status"] != "failed":
+                (matched if seasons else unnumbered).append(detail_id)
+        return matched + unnumbered
 
     def _search_detail(
         self,
@@ -213,6 +192,7 @@ class SubHDProvider(BaseSubtitleProvider):
         query_plan: str,
         *,
         match_keyword: str = "",
+        target_ctx: Optional[Dict[str, Any]] = None,
     ) -> List[OnlineSubtitleResult]:
         detail_id = str(detail_id or "").strip()
         if not detail_id:
@@ -239,7 +219,8 @@ class SubHDProvider(BaseSubtitleProvider):
         imdb = re.search(r"imdb\.com/title/(tt\d+)", header, flags=re.I)
         if imdb:
             identity_metadata["imdb_id"] = imdb.group(1)
-        conflict = automatic_identity_conflict(identity_metadata, targets)
+        target_ctx = target_ctx or _build_target_match_context(targets)
+        conflict = automatic_identity_conflict(identity_metadata, targets, _target_ctx=target_ctx)
         if conflict:
             logger.info("[SubtitleManualUpload] SubHD 详情身份冲突 detail_id=%s reason=%s", detail_id, conflict)
             return []
@@ -250,6 +231,7 @@ class SubHDProvider(BaseSubtitleProvider):
             query_plan,
             match_keyword=match_keyword,
             identity_metadata=identity_metadata,
+            target_ctx=target_ctx,
         )
         logger.info(
             "[SubtitleManualUpload] SubHD 详情页解析完成 detail_id=%s results=%s query_plan=%s",
@@ -267,30 +249,26 @@ class SubHDProvider(BaseSubtitleProvider):
         query_plan: str,
         *,
         match_keyword: str = "",
+        target_ctx: Optional[Dict[str, Any]] = None,
         identity_metadata: Optional[Dict[str, Any]] = None,
     ) -> List[OnlineSubtitleResult]:
         results: List[OnlineSubtitleResult] = []
         target_episode = _target_episode_from_targets(targets)
-        target_ctx = _build_target_match_context(targets)
-        seen_pairs: set[tuple[str, str]] = set()
+        target_ctx = target_ctx or _build_target_match_context(targets)
+        seen: set[tuple[str, str]] = set()
         for match in re.finditer(r'<a[^>]+href=["\'](/a/([A-Za-z0-9_-]+))["\'][^>]*>(.*?)</a>', text or "", flags=re.I | re.S):
             href, sid, raw_title = match.groups()
             title = _strip_tags(raw_title) or f"SubHD 字幕 {sid}"
-            pair = (sid, title)
-            if pair in seen_pairs:
+            if (sid, title) in seen:
                 continue
-            seen_pairs.add(pair)
+            seen.add((sid, title))
             if target_episode:
                 include, _ = _episode_include_for_title(title, target_episode)
                 if not include:
                     continue
             season, episode = _episode_from_text(title) or (0, 0)
             assessment = _assess_result_match(
-                title=title,
-                keyword=match_keyword,
-                targets=targets,
-                attrs=identity_metadata,
-                _target_ctx=target_ctx,
+                title=title, keyword=match_keyword, targets=targets, attrs=identity_metadata, _target_ctx=target_ctx,
             )
             if assessment["identity_status"] == "failed" and targets:
                 continue

@@ -178,35 +178,25 @@ def _identity_ids(value: Any) -> Dict[str, set[str]]:
 
 def _build_target_match_context(targets: List[Dict[str, Any]]) -> Dict[str, Any]:
     target_list = targets or []
-    target_aliases = _title_aliases({}, target_list)
-    series_aliases = _series_title_aliases(target_list)
-    expected_ids = _identity_ids(target_list)
-    target_year = _target_year_from_targets(target_list)
-    movie = any(str(target.get("media_type") or "").lower() in {"movie", "电影"} for target in target_list)
-    media_type = next((str(target.get("media_type") or "") for target in target_list if target.get("media_type")), "")
-    episode_required = any(int(target.get("episode") or 0) for target in target_list)
-    seasons = {int(target.get("season") or 0) for target in target_list if int(target.get("season") or 0)}
-    target_extra = any(_EXTRA.search(alias) for alias in target_aliases)
+    aliases = _title_aliases({}, target_list)
+    seasons = {_safe_int(target.get("season")) for target in target_list}
     return {
-        "target_aliases": target_aliases,
-        "series_aliases": series_aliases,
-        "expected_ids": expected_ids,
-        "target_year": target_year,
-        "movie": movie,
-        "media_type": media_type,
-        "episode_required": episode_required,
-        "seasons": seasons,
-        "target_extra": target_extra,
+        "target_aliases": aliases,
+        "series_aliases": _series_title_aliases(target_list),
+        "expected_ids": _identity_ids(target_list),
+        "target_year": _target_year_from_targets(target_list),
+        "movie": any(str(t.get("media_type") or "").lower() in {"movie", "电影"} for t in target_list),
+        "media_type": next((str(t["media_type"]) for t in target_list if t.get("media_type")), ""),
+        "episode_required": any(_safe_int(t.get("episode")) for t in target_list),
+        "seasons": seasons - {0},
+        "target_extra": any(_EXTRA.search(alias) for alias in aliases),
     }
 
 
 def _metadata_conflict_reason(
     attrs: Dict[str, Any],
-    targets: List[Dict[str, Any]],
-    *,
-    expected_ids: Optional[Dict[str, set[str]]] = None,
+    expected: Dict[str, set[str]],
 ) -> str:
-    expected = expected_ids if expected_ids is not None else _identity_ids(targets)
     found = _identity_ids(attrs)
     for field in expected:
         if expected[field] and found[field] and expected[field].isdisjoint(found[field]):
@@ -215,7 +205,7 @@ def _metadata_conflict_reason(
 
 
 def _opensubtitles_metadata_conflicts(attrs: Dict[str, Any], targets: List[Dict[str, Any]]) -> bool:
-    return bool(_metadata_conflict_reason(attrs, targets))
+    return bool(_metadata_conflict_reason(attrs, _identity_ids(targets)))
 
 
 _EXTRA = re.compile(
@@ -244,7 +234,7 @@ def automatic_identity_conflict(
     if result.get("identity_status") == "failed":
         return str(result.get("reject_reason") or "候选媒体身份不匹配")
     ctx = _target_ctx or _build_target_match_context(targets)
-    conflict = _metadata_conflict_reason(result, targets, expected_ids=ctx["expected_ids"])
+    conflict = _metadata_conflict_reason(result, ctx["expected_ids"])
     if conflict:
         return conflict
     movie = ctx["movie"]
@@ -334,6 +324,7 @@ def _assess_result_match(
     attrs: Optional[Dict[str, Any]] = None,
     file_info: Optional[Dict[str, Any]] = None,
     _target_ctx: Optional[Dict[str, Any]] = None,
+    detail_page: bool = False,
 ) -> Dict[str, Any]:
     attrs = attrs or {}
     file_info = file_info or {}
@@ -421,11 +412,11 @@ def _assess_result_match(
                 score += 22
                 reasons.append("季集一致")
                 break
-    elif _season_matches_text(haystack, targets, seasons=ctx["seasons"]):
+    elif _season_matches_text(haystack, ctx["seasons"]):
         episode_ok = True
         score += 10
         reasons.append("季一致")
-    elif not episode_required:
+    elif detail_page or not episode_required:
         episode_ok = True
 
     media_type = ctx["media_type"]
@@ -478,31 +469,18 @@ def _is_episode_only_keyword_part(
     part: str,
     keyword: str,
     targets: List[Dict[str, Any]],
-    *,
-    series_aliases: Optional[List[str]] = None,
+    series_aliases: List[str],
 ) -> bool:
     if re.fullmatch(r"(?i)s\d{1,2}e\d{1,3}|e\d{1,3}", part or ""):
         return True
-    aliases = series_aliases if series_aliases is not None else _series_title_aliases(targets)
-    if any(_strong_title_matches(alias, part) for alias in aliases):
+    if any(_strong_title_matches(alias, part) for alias in series_aliases):
         return False
     return _is_cjk_text(part) and len(part) >= 3 and part in _normalize_title_for_match(keyword) and len(targets or []) == 1
 
 
-def _season_matches_text(
-    value: str,
-    targets: List[Dict[str, Any]],
-    *,
-    seasons: Optional[set[int]] = None,
-) -> bool:
-    target_seasons = seasons if seasons is not None else {
-        int(target.get("season") or 0) for target in targets or [] if int(target.get("season") or 0)
-    }
-    if not target_seasons:
-        return False
-    text = value or ""
-    for season in target_seasons:
-        if re.search(rf"(?i)\bS{season:02d}\b|\bS{season}\b|第\s*{season}\s*季", text):
+def _season_matches_text(value: str, seasons: set[int]) -> bool:
+    for season in seasons:
+        if re.search(rf"(?i)\bS{season:02d}\b|\bS{season}\b|第\s*{season}\s*季", value):
             return True
     return False
 
