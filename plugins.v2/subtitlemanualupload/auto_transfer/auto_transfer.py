@@ -82,8 +82,19 @@ class AutoTransferCollaborators:
                 entry,
                 target,
                 subtitle_inventory=owner._subtitle_inventory() if probe else None,
-                language_priority=getattr(owner, "_auto_subtitle_language_priority", None),
-                strict=bool(getattr(owner, "_auto_subtitle_language_strict", False)),
+                language_priority=(
+                    ["chi&eng"]
+                    if getattr(owner, "_auto_merge_chinese_english", False)
+                    and "chi&eng" in (getattr(owner, "_auto_subtitle_language_priority", None) or [])
+                    else getattr(owner, "_auto_subtitle_language_priority", None)
+                ),
+                strict=bool(
+                    getattr(owner, "_auto_subtitle_language_strict", False)
+                    or (
+                        getattr(owner, "_auto_merge_chinese_english", False)
+                        and "chi&eng" in (getattr(owner, "_auto_subtitle_language_priority", None) or [])
+                    )
+                ),
             ),
             check_online_rate_limit=owner._check_online_rate_limit,
             logger=logger,
@@ -365,6 +376,9 @@ class AutoTransferService:
 
     def retry_auto_transfer_task(self, task_id: str, *, force_low_confidence: bool = False) -> bool:
         return self._queue.retry_task(task_id, force_low_confidence=force_low_confidence)
+
+    def cancel_pending_auto_transfer_tasks(self) -> int:
+        return self._queue.cancel_pending()
 
     def clear_auto_transfer_history(self) -> int:
         return self._queue.clear_history()

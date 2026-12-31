@@ -1,5 +1,5 @@
 import { importShared } from './__federation_fn_import-JrT3xvdd.js';
-import Config, { d as defaultOnlineProviderIds, o as onlineResultLanguageFilterCategory, a as onlineLanguageItems, b as onlineProviderItems, c as onlineResultKey, i as isOnlineResultDownloadable, e as isForeignOnlineResult, p as providerPriority, f as onlineResultLanguagePriority, g as onlineResultIdentityPriority, h as providerName, _ as _export_sfc, j as _sfc_main$g, k as _sfc_main$h, u as useMobileViewport, l as unwrapResponse, m as errorMessage, n as createSubtitleManualUploadApi, s as seasonLabel, q as formatBytes, t as timelineMetaItems, r as compactTargetName, v as historyMediaStat, w as formatMediaType, x as mediaLabel, y as timelineResultText, z as mediaStat, A as onlineResultMeta, B as providerProgressText, C as providerProgressColor, D as buildOutputName, E as rarDependencyModeLabel } from './__federation_expose_Config-D8oGWyXq.js';
+import Config, { d as defaultOnlineProviderIds, o as onlineResultLanguageFilterCategory, a as onlineLanguageItems, b as onlineProviderItems, c as onlineResultKey, i as isOnlineResultDownloadable, e as isForeignOnlineResult, p as providerPriority, f as onlineResultLanguagePriority, g as onlineResultIdentityPriority, h as providerName, _ as _export_sfc, j as _sfc_main$g, k as _sfc_main$h, u as useMobileViewport, l as unwrapResponse, m as errorMessage, n as createSubtitleManualUploadApi, s as seasonLabel, q as formatBytes, t as timelineMetaItems, r as compactTargetName, v as historyMediaStat, w as formatMediaType, x as mediaLabel, y as timelineResultText, z as mediaStat, A as onlineResultMeta, B as providerProgressText, C as providerProgressColor, D as buildOutputName, E as rarDependencyModeLabel } from './__federation_expose_Config-DICO5xlV.js';
 
 const INSTALL_HINT = '请先安装并启用';
 
@@ -27,7 +27,7 @@ function buildAiSummaryText({ aiEnabled, aiAvailable, aiStatus, aiSummary }) {
   return parts.length ? `AI：${parts.join(' / ')}` : `${pluginName}：暂无当前资源任务`
 }
 
-const {computed: computed$e,nextTick: nextTick$1,ref: ref$g} = await importShared('vue');
+const {computed: computed$f,nextTick: nextTick$1,ref: ref$g} = await importShared('vue');
 
 const EMPTY_AI_TASK_DATA = {
   summary: { total: 0, active: 0, pending: 0, in_progress: 0, completed: 0, ignored: 0, no_audio: 0, failed: 0, cancelled: 0 }};
@@ -83,44 +83,44 @@ function useAiTasks({
   const aiTaskData = ref$g(createEmptyAiTaskData());
   let aiTaskTimer = null;
 
-  const aiStatus = computed$e(() => aiTaskData.value.status || status.value?.ai_subtitle || {});
-  const aiEnabled = computed$e(() => aiStatus.value.enabled !== false);
-  const aiAvailable = computed$e(() => aiEnabled.value && aiStatus.value.available === true);
-  const aiSummary = computed$e(() => aiTaskData.value.summary || {});
-  const aiHasActiveTasks = computed$e(() => Number(aiSummary.value.active || 0) > 0);
-  const aiBatchCancelTargets = computed$e(() => batchUploadTargets.value.filter(target => isAiTaskActive(aiTaskForTarget(target))));
-  const aiCapableBatchTargets = computed$e(() => batchUploadTargets.value.filter(target => !isStreamTarget(target)));
-  const aiBatchLabel = computed$e(() => {
+  const aiStatus = computed$f(() => aiTaskData.value.status || status.value?.ai_subtitle || {});
+  const aiEnabled = computed$f(() => aiStatus.value.enabled !== false);
+  const aiAvailable = computed$f(() => aiEnabled.value && aiStatus.value.available === true);
+  const aiSummary = computed$f(() => aiTaskData.value.summary || {});
+  const aiHasActiveTasks = computed$f(() => Number(aiSummary.value.active || 0) > 0);
+  const aiBatchCancelTargets = computed$f(() => batchUploadTargets.value.filter(target => isAiTaskActive(aiTaskForTarget(target))));
+  const aiCapableBatchTargets = computed$f(() => batchUploadTargets.value.filter(target => !isStreamTarget(target)));
+  const aiBatchLabel = computed$f(() => {
     if (selectedMedia.value?.media_type !== 'tv') return 'AI 生成字幕'
     if (selectedTargets.value.length) return `AI 生成选中 ${selectedTargets.value.length} 集`
     return selectedSeason.value === 'all' ? 'AI 生成全部季' : 'AI 生成本季'
   });
-  const aiSummaryText = computed$e(() => buildAiSummaryText({
+  const aiSummaryText = computed$f(() => buildAiSummaryText({
     aiEnabled: aiEnabled.value,
     aiAvailable: aiAvailable.value,
     aiStatus: aiStatus.value,
     aiSummary: aiSummary.value,
   }));
-  const aiDialogTasks = computed$e(() => {
+  const aiDialogTasks = computed$f(() => {
     const targetId = aiTaskDialogTarget.value?.id;
     if (targetId) {
       return (aiTaskData.value.tasks_by_target || {})[targetId] || []
     }
     return aiTaskData.value.tasks || []
   });
-  const aiDialogHasScopeTargets = computed$e(() => aiTaskScopeTargets.value.length > 0);
-  const aiDialogHasExistingTasks = computed$e(() => Boolean(aiDialogTasks.value.length));
-  const aiDialogActiveTasks = computed$e(() => aiDialogTasks.value.filter(task => isAiTaskActive(task)));
-  const aiDialogHasActiveTasks = computed$e(() => aiDialogActiveTasks.value.length > 0);
-  const aiDialogRestartableTasks = computed$e(() => aiDialogTasks.value.filter(task => isAiTaskRestartable(task)));
-  const aiDialogSelectedRestartableTasks = computed$e(() => {
+  const aiDialogHasScopeTargets = computed$f(() => aiTaskScopeTargets.value.length > 0);
+  const aiDialogHasExistingTasks = computed$f(() => Boolean(aiDialogTasks.value.length));
+  const aiDialogActiveTasks = computed$f(() => aiDialogTasks.value.filter(task => isAiTaskActive(task)));
+  const aiDialogHasActiveTasks = computed$f(() => aiDialogActiveTasks.value.length > 0);
+  const aiDialogRestartableTasks = computed$f(() => aiDialogTasks.value.filter(task => isAiTaskRestartable(task)));
+  const aiDialogSelectedRestartableTasks = computed$f(() => {
     const selected = new Set(aiSelectedTaskIds.value);
     return aiDialogRestartableTasks.value.filter(task => selected.has(task.task_id))
   });
-  const aiDialogSelectedAllowedTasks = computed$e(() => aiDialogSelectedRestartableTasks.value.filter(isAiTaskAllowed));
-  const aiDialogActionText = computed$e(() => (aiDialogHasExistingTasks.value ? '重新生成选中' : '生成'));
-  const aiDialogSourceLabel = computed$e(() => (aiDialogHasExistingTasks.value ? '重新生成来源' : '生成来源'));
-  const aiRestartSubtitleOptions = computed$e(() => {
+  const aiDialogSelectedAllowedTasks = computed$f(() => aiDialogSelectedRestartableTasks.value.filter(isAiTaskAllowed));
+  const aiDialogActionText = computed$f(() => (aiDialogHasExistingTasks.value ? '重新生成选中' : '生成'));
+  const aiDialogSourceLabel = computed$f(() => (aiDialogHasExistingTasks.value ? '重新生成来源' : '生成来源'));
+  const aiRestartSubtitleOptions = computed$f(() => {
     const target = aiTaskDialogTarget.value;
     const subtitles = target?.subtitles || [];
     return subtitles
@@ -532,7 +532,7 @@ function useAiTasks({
   }
 }
 
-const {computed: computed$d,ref: ref$f} = await importShared('vue');
+const {computed: computed$e,ref: ref$f,watch: watch$1} = await importShared('vue');
 
 
 const EMPTY_AUTO_TRANSFER_QUEUE = {
@@ -559,11 +559,16 @@ function useAutoTransferQueue({
   const autoQueueMutating = ref$f(false);
   const autoQueueActionTaskId = ref$f('');
   let autoQueueTimer = null;
+  let requestId = 0;
+  let hasSnapshot = false;
 
-  const autoQueueSummary = computed$d(() => autoTransferQueue.value?.summary || {});
-  const autoQueueTasks = computed$d(() => autoTransferQueue.value?.tasks || []);
-  const autoQueueActive = computed$d(() => Number(autoQueueSummary.value.active || 0) > 0);
-  const autoQueueSummaryText = computed$d(() => {
+  const autoQueueSummary = computed$e(() => autoTransferQueue.value?.summary || {});
+  const autoQueueTasks = computed$e(() => autoTransferQueue.value?.tasks || []);
+  const autoQueueActive = computed$e(() => Number(autoQueueSummary.value.active || 0) > 0);
+  const autoQueueWaitingCount = computed$e(() =>
+    Number(autoQueueSummary.value.pending || 0) + Number(autoQueueSummary.value.retry_wait || 0)
+  );
+  const autoQueueSummaryText = computed$e(() => {
     const parts = [];
     if (autoQueueSummary.value.in_progress) parts.push(`${autoQueueSummary.value.in_progress} 个处理中`);
     if (autoQueueSummary.value.pending) parts.push(`${autoQueueSummary.value.pending} 个排队`);
@@ -574,7 +579,14 @@ function useAutoTransferQueue({
     return parts.length ? parts.join(' / ') : '暂无自动入库任务'
   });
 
+  // Idle queues do not poll. Refresh the totals when the dialog opens.
+  watch$1(autoQueueDialog, open => {
+    if (open) loadAutoTransferQueue();
+  });
+
   function applyAutoTransferSummary(summary) {
+    // The status request can finish after a more recent queue change.
+    if (autoQueueMutating.value || hasSnapshot) return
     autoTransferQueue.value = { ...autoTransferQueue.value, summary };
   }
 
@@ -593,13 +605,46 @@ function useAutoTransferQueue({
     }, (autoQueueSummary.value.pending || autoQueueSummary.value.in_progress) ? 3000 : 60000);
   }
 
+  function applySnapshot(response) {
+    const snapshot = unwrapResponse(response);
+    if (response?.success === false || !snapshot?.summary || !Array.isArray(snapshot.tasks)) {
+      throw new Error(response?.message || '未收到有效的自动入库队列数据')
+    }
+    autoTransferQueue.value = snapshot;
+    hasSnapshot = true;
+  }
+
   async function loadAutoTransferQueue() {
+    if (autoQueueMutating.value) return
+    const id = ++requestId;
     try {
       const response = await pluginApi.value.autoTransferQueue();
-      autoTransferQueue.value = unwrapResponse(response) || autoTransferQueue.value;
+      if (id !== requestId) return
+      applySnapshot(response);
       scheduleAutoQueuePolling();
     } catch (err) {
-      error.value = errorMessage(err, '读取自动入库队列失败');
+      if (id === requestId) error.value = errorMessage(err, '读取自动入库队列失败');
+    }
+  }
+
+  async function mutateQueue(send, success, failure, taskId = '') {
+    // Discard a poll started before this change, even if it returns later.
+    requestId++;
+    stopAutoQueuePolling();
+    autoQueueMutating.value = true;
+    autoQueueActionTaskId.value = taskId;
+    error.value = '';
+    message.value = '';
+    try {
+      const response = await send();
+      applySnapshot(response);
+      message.value = response?.message || success;
+    } catch (err) {
+      error.value = errorMessage(err, failure);
+    } finally {
+      autoQueueMutating.value = false;
+      autoQueueActionTaskId.value = '';
+      scheduleAutoQueuePolling();
     }
   }
 
@@ -607,39 +652,33 @@ function useAutoTransferQueue({
     if (!task?.id || autoQueueMutating.value) return
     const forceLowConfidence = Boolean(options.forceLowConfidence);
     if (forceLowConfidence && !window.confirm('确认无视智能调轴低可信结果，强制重新处理并直接入库？')) return
-    autoQueueMutating.value = true;
-    autoQueueActionTaskId.value = task.id;
-    error.value = '';
-    try {
-      const response = await pluginApi.value.retryAutoTransferTask({
-        task_id: task.id,
-        force_low_confidence: forceLowConfidence,
-      });
-      autoTransferQueue.value = unwrapResponse(response) || autoTransferQueue.value;
-      message.value = response?.message || (forceLowConfidence ? '已强制重试自动入库任务' : '已重试自动入库任务');
-      scheduleAutoQueuePolling();
-    } catch (err) {
-      error.value = errorMessage(err, '重试自动入库任务失败');
-    } finally {
-      autoQueueMutating.value = false;
-      autoQueueActionTaskId.value = '';
-    }
+    return mutateQueue(
+      () => pluginApi.value.retryAutoTransferTask({ task_id: task.id, force_low_confidence: forceLowConfidence }),
+      forceLowConfidence ? '已强制重试自动入库任务' : '已重试自动入库任务',
+      '重试自动入库任务失败',
+      task.id,
+    )
+  }
+
+  async function cancelPendingAutoTransferTasks() {
+    const count = autoQueueWaitingCount.value;
+    if (!count || autoQueueMutating.value) return
+    if (!window.confirm(`确认取消全部排队和等待重试的任务？当前共 ${count} 个。正在处理的任务会继续，历史记录会保留。此操作无法撤销。`)) return
+    return mutateQueue(
+      () => pluginApi.value.cancelPendingAutoTransferTasks(),
+      '已取消全部排队任务',
+      '取消排队任务失败',
+    )
   }
 
   async function clearAutoTransferHistory() {
     if (autoQueueMutating.value) return
     if (!window.confirm('确认清空已完成、已跳过和失败的自动入库历史任务？正在处理的任务会保留。')) return
-    autoQueueMutating.value = true;
-    error.value = '';
-    try {
-      const response = await pluginApi.value.clearAutoTransferHistory();
-      autoTransferQueue.value = unwrapResponse(response) || autoTransferQueue.value;
-      message.value = response?.message || '已清空自动入库历史任务';
-    } catch (err) {
-      error.value = errorMessage(err, '清空自动入库历史失败');
-    } finally {
-      autoQueueMutating.value = false;
-    }
+    return mutateQueue(
+      () => pluginApi.value.clearAutoTransferHistory(),
+      '已清空自动入库历史任务',
+      '清空自动入库历史失败',
+    )
   }
 
   return {
@@ -650,17 +689,19 @@ function useAutoTransferQueue({
     autoQueueSummary,
     autoQueueTasks,
     autoQueueActive,
+    autoQueueWaitingCount,
     autoQueueSummaryText,
     applyAutoTransferSummary,
     stopAutoQueuePolling,
     scheduleAutoQueuePolling,
     loadAutoTransferQueue,
     retryAutoTransferTask,
+    cancelPendingAutoTransferTasks,
     clearAutoTransferHistory,
   }
 }
 
-const {computed: computed$c,ref: ref$e} = await importShared('vue');
+const {computed: computed$d,ref: ref$e} = await importShared('vue');
 
 
 const MATCH_HISTORY_PAGE_SIZE = 20;
@@ -696,7 +737,7 @@ function useMatchHistory({
   const selectedHistoryTargetIds = ref$e({});
   let historyTimelineTimer = null;
 
-  const matchHistorySummary = computed$c(() => {
+  const matchHistorySummary = computed$d(() => {
     if (matchHistoryRefreshing.value && !matchHistoryTotal.value) return '正在读取匹配历史'
     if (!matchHistoryTotal.value) return '暂无已匹配字幕记录'
     return `${matchHistoryTotal.value} 部资源有外挂字幕记录`
@@ -1204,7 +1245,7 @@ function useMediaSearch({
   }
 }
 
-const {computed: computed$b,nextTick,ref: ref$c} = await importShared('vue');
+const {computed: computed$c,nextTick,ref: ref$c} = await importShared('vue');
 
 const ONLINE_PROVIDER_TIMEOUT_MS = 25000;
 const ONLINE_DOWNLOAD_TIMEOUT_MS = 35000;
@@ -1262,11 +1303,11 @@ function useOnlineSubtitles({
   let onlineDownloadSeq = 0;
   let onlineDownloadTaskId = '';
 
-  const hasOnlineResults = computed$b(() => onlineResults.value.length > 0);
+  const hasOnlineResults = computed$c(() => onlineResults.value.length > 0);
   const matchesLanguage = item => onlineLanguageFilter.value === 'all' || onlineResultLanguageFilterCategory(item) === onlineLanguageFilter.value;
   const matchesProvider = item => onlineProviderFilter.value === 'all' || item.provider === onlineProviderFilter.value;
-  const filteredOnlineResults = computed$b(() => onlineResults.value.filter(item => matchesLanguage(item) && matchesProvider(item)));
-  const onlineLanguageFilterItems = computed$b(() => {
+  const filteredOnlineResults = computed$c(() => onlineResults.value.filter(item => matchesLanguage(item) && matchesProvider(item)));
+  const onlineLanguageFilterItems = computed$c(() => {
     const results = onlineResults.value.filter(matchesProvider);
     const counts = results.reduce((acc, item) => {
       const category = onlineResultLanguageFilterCategory(item);
@@ -1278,7 +1319,7 @@ function useOnlineSubtitles({
       ...onlineLanguageItems.map(item => ({ title: `${item.title} ${counts[item.value] || 0}`, value: item.value })),
     ]
   });
-  const onlineProviderFilterItems = computed$b(() => {
+  const onlineProviderFilterItems = computed$c(() => {
     const results = onlineResults.value.filter(matchesLanguage);
     const counts = results.reduce((acc, item) => {
       const provider = item.provider || 'unknown';
@@ -1290,26 +1331,26 @@ function useOnlineSubtitles({
       ...onlineProviderItems.map(item => ({ title: `${item.title} ${counts[item.value] || 0}`, value: item.value })),
     ]
   });
-  const selectedOnlineResults = computed$b(() => {
+  const selectedOnlineResults = computed$c(() => {
     const picked = new Set(selectedOnlineResultIds.value);
     return onlineResults.value.filter(item => picked.has(onlineResultKey(item)) && isOnlineResultDownloadable(item))
   });
-  const canSubmitOnlineAiTranslate = computed$b(() => {
+  const canSubmitOnlineAiTranslate = computed$c(() => {
     return aiAvailable.value && selectedOnlineResults.value.length > 0 && selectedOnlineResults.value.every(isForeignOnlineResult)
   });
-  const onlineMessageType = computed$b(() => {
+  const onlineMessageType = computed$c(() => {
     return (onlineMessages.value || []).some(item => item.level !== 'info') ? 'warning' : 'info'
   });
-  const onlineProviderProgressItems = computed$b(() => onlineSelectedProviders.value.map(provider => ({
+  const onlineProviderProgressItems = computed$c(() => onlineSelectedProviders.value.map(provider => ({
     provider,
     state: onlineProviderProgress.value[provider] || 'idle',
   })));
-  const onlineAiConfirmText = computed$b(() => {
+  const onlineAiConfirmText = computed$c(() => {
     const count = selectedOnlineResults.value.length;
     const targetCount = onlineTargets.value.length;
     return `将把当前范围的 ${targetCount} 个目标提交给 AI字幕生成(联动版)；已选择 ${count} 个外语结果，提交后会关闭在线搜索并打开 AI 状态。`
   });
-  const onlineBatchLabel = computed$b(() => {
+  const onlineBatchLabel = computed$c(() => {
     if (selectedMedia.value?.media_type !== 'tv') return '搜索在线字幕'
     if (selectedTargets.value.length) return `搜索选中 ${selectedTargets.value.length} 集`
     return selectedSeason.value === 'all' ? '搜索全部季字幕包' : '搜索本季字幕包'
@@ -1739,7 +1780,7 @@ function useOnlineSubtitles({
   }
 }
 
-const {computed: computed$a,ref: ref$b} = await importShared('vue');
+const {computed: computed$b,ref: ref$b} = await importShared('vue');
 
 
 const DEFAULT_STATUS = {
@@ -1798,8 +1839,8 @@ function usePluginStatus({
   const refreshing = ref$b(false);
   let indexRefreshTimer = null;
 
-  const indexStatus = computed$a(() => status.value?.index || {});
-  const indexSummary = computed$a(() => {
+  const indexStatus = computed$b(() => status.value?.index || {});
+  const indexSummary = computed$b(() => {
     if (!indexStatus.value.ready) return '媒体库清单尚未缓存'
     const parts = [
       `${indexStatus.value.media_count || 0} 个媒体`,
@@ -1808,18 +1849,18 @@ function usePluginStatus({
     if (indexStatus.value.updated_at) parts.push(`更新于 ${indexStatus.value.updated_at}`);
     return parts.join(' · ')
   });
-  const archiveStatus = computed$a(() => status.value?.archive_support || { zip: true, rar: false, rar_tool: '', rar_python: false });
-  const rarAvailable = computed$a(() => archiveStatus.value.rar === true);
-  const rarPythonAvailable = computed$a(() => archiveStatus.value.rar_python === true);
-  const rarDependencyStatus = computed$a(() => archiveStatus.value.dependency_status || {});
-  const timelineStatus = computed$a(() => status.value?.timeline_fixer || { available: false, modules: {} });
-  const timelineAvailable = computed$a(() => timelineStatus.value.available === true);
-  const timelineConfiguredMaxOffset = computed$a(() => {
+  const archiveStatus = computed$b(() => status.value?.archive_support || { zip: true, rar: false, rar_tool: '', rar_python: false });
+  const rarAvailable = computed$b(() => archiveStatus.value.rar === true);
+  const rarPythonAvailable = computed$b(() => archiveStatus.value.rar_python === true);
+  const rarDependencyStatus = computed$b(() => archiveStatus.value.dependency_status || {});
+  const timelineStatus = computed$b(() => status.value?.timeline_fixer || { available: false, modules: {} });
+  const timelineAvailable = computed$b(() => timelineStatus.value.available === true);
+  const timelineConfiguredMaxOffset = computed$b(() => {
     const value = Number(timelineStatus.value.configured_max_offset_seconds || timelineStatus.value.max_offset_seconds || 120);
     return Number.isFinite(value) && value > 0 ? value : 120
   });
-  const timelineNeedsRiskyConfirm = computed$a(() => timelineConfiguredMaxOffset.value > 120);
-  const timelineMissing = computed$a(() => {
+  const timelineNeedsRiskyConfirm = computed$b(() => timelineConfiguredMaxOffset.value > 120);
+  const timelineMissing = computed$b(() => {
     const missing = [];
     if (timelineStatus.value.ffmpeg === false) missing.push('ffmpeg');
     if (timelineStatus.value.ffprobe === false) missing.push('ffprobe');
@@ -1957,7 +1998,7 @@ function usePluginStatus({
   }
 }
 
-const {computed: computed$9,ref: ref$a} = await importShared('vue');
+const {computed: computed$a,ref: ref$a} = await importShared('vue');
 
 
 function useTargets({
@@ -1981,14 +2022,14 @@ function useTargets({
   const lockedTargetIds = ref$a([]);
   const expandedDetailTargetIds = ref$a([]);
 
-  const visibleTargets = computed$9(() => targets.value || []);
-  const selectedTargets = computed$9(() => {
+  const visibleTargets = computed$a(() => targets.value || []);
+  const selectedTargets = computed$a(() => {
     const picked = new Set(selectedTargetIds.value || []);
     return visibleTargets.value.filter(item => picked.has(item.id))
   });
-  const targetById = computed$9(() => new Map(visibleTargets.value.map(target => [target.id, target])));
-  const unlockedVisibleTargets = computed$9(() => visibleTargets.value.filter(item => !isLocked(item.id) && item.writable !== false));
-  const allVisibleSelected = computed$9(() => {
+  const targetById = computed$a(() => new Map(visibleTargets.value.map(target => [target.id, target])));
+  const unlockedVisibleTargets = computed$a(() => visibleTargets.value.filter(item => !isLocked(item.id) && item.writable !== false));
+  const allVisibleSelected = computed$a(() => {
     if (!visibleTargets.value.length) return false
     const picked = new Set(selectedTargetIds.value || []);
     return visibleTargets.value.every(item => picked.has(item.id))
@@ -2146,7 +2187,7 @@ function useTargets({
   }
 }
 
-const {computed: computed$8,ref: ref$9} = await importShared('vue');
+const {computed: computed$9,ref: ref$9} = await importShared('vue');
 
 
 const EMPTY_TIMELINE_TASK_DATA = {
@@ -2182,7 +2223,7 @@ function useTimelineTasks({
   const timelineTaskData = ref$9(createEmptyTimelineTaskData());
   let timelineTaskTimer = null;
 
-  const selectedTimelineTargets = computed$8(() => selectedSubtitleTargets.value.filter(target => !isStreamTarget(target)));
+  const selectedTimelineTargets = computed$9(() => selectedSubtitleTargets.value.filter(target => !isStreamTarget(target)));
 
   function applyTimelineTaskData(data) {
     timelineTaskData.value = data || timelineTaskData.value;
@@ -2300,7 +2341,7 @@ function useTimelineTasks({
   }
 }
 
-const {computed: computed$7,ref: ref$8} = await importShared('vue');
+const {computed: computed$8,ref: ref$8} = await importShared('vue');
 
 
 function useUploadPreview({
@@ -2336,45 +2377,98 @@ function useUploadPreview({
   const fixTimeline = ref$8(false);
   const batchLanguageSuffix = ref$8('');
   const lastWritten = ref$8([]);
+  const mergingBilingual = ref$8(false);
+  const mergeChineseUploadId = ref$8('');
+  const mergeEnglishUploadId = ref$8('');
+  const mergeOutputFormat = ref$8('.srt');
 
-  const uploadTargets = computed$7(() => uploadScopeTargets.value.filter(item => !isLocked(item.id) && item.writable !== false));
-  const batchUploadTargets = computed$7(() => {
+  const uploadTargets = computed$8(() => uploadScopeTargets.value.filter(item => !isLocked(item.id) && item.writable !== false));
+  const batchUploadTargets = computed$8(() => {
     const base = selectedTargets.value.length ? selectedTargets.value : visibleTargets.value;
     return base.filter(item => !isLocked(item.id) && item.writable !== false)
   });
-  const targetSelectItems = computed$7(() => uploadTargets.value.map(target => ({
+  const targetSelectItems = computed$8(() => uploadTargets.value.map(target => ({
     title: compactTargetName(target),
     value: target.id,
   })));
-  const canPrepare = computed$7(() => uploadTargets.value.length > 0 && files.value.length > 0);
-  const canApply = computed$7(() => {
+  const canPrepare = computed$8(() => uploadTargets.value.length > 0 && files.value.length > 0);
+  const canApply = computed$8(() => {
     const items = selectedPreviewItems.value;
     return items.length > 0 && items.every(item => item.target_id)
   });
-  const hasPreviewItems = computed$7(() => (preview.value?.items || []).length > 0);
-  const selectedPreviewItems = computed$7(() => (preview.value?.items || []).filter(item => item.selected !== false));
-  const selectedPreviewTargets = computed$7(() => {
+  const hasPreviewItems = computed$8(() => (preview.value?.items || []).length > 0);
+  const selectedPreviewItems = computed$8(() => (preview.value?.items || []).filter(item => item.selected !== false));
+  const selectedPreviewTargets = computed$8(() => {
     const targetMap = new Map(uploadTargets.value.map(target => [target.id, target]));
     return selectedPreviewItems.value
       .map(item => targetMap.get(item.target_id))
       .filter(Boolean)
   });
-  const allSelectedPreviewTargetsAreStream = computed$7(() => {
+  const allSelectedPreviewTargetsAreStream = computed$8(() => {
     const items = selectedPreviewTargets.value;
     return items.length > 0 && items.every(isStreamTarget)
   });
-  const hasSelectedPreviewStreamTargets = computed$7(() => selectedPreviewTargets.value.some(isStreamTarget));
-  const timelineEnabledForApply = computed$7(() => fixTimeline.value && timelineAvailable.value && !allSelectedPreviewTargetsAreStream.value);
+  const hasSelectedPreviewStreamTargets = computed$8(() => selectedPreviewTargets.value.some(isStreamTarget));
+  const timelineEnabledForApply = computed$8(() => fixTimeline.value && timelineAvailable.value && !allSelectedPreviewTargetsAreStream.value);
+  const mergeableChineseItems = computed$8(() => mergeableItemsForLanguage(['chi', 'chs', 'cht']));
+  const mergeableEnglishItems = computed$8(() => mergeableItemsForLanguage(['eng', 'en']));
+  const canMergeBilingual = computed$8(() => {
+    const chinese = (preview.value?.items || []).find(item => item.upload_id === mergeChineseUploadId.value);
+    const english = (preview.value?.items || []).find(item => item.upload_id === mergeEnglishUploadId.value);
+    return Boolean(
+      chinese
+      && english
+      && chinese.upload_id !== english.upload_id
+      && chinese.target_id
+      && chinese.target_id === english.target_id
+      && !mergingBilingual.value,
+    )
+  });
+
+  function mergeableItemsForLanguage(languageCodes) {
+    const targetMap = new Map(uploadTargets.value.map(target => [target.id, target]));
+    const textExtensions = new Set(['.ass', '.srt', '.ssa', '.sbv', '.vtt', '.webvtt', '.smi', '.sami', '.ttml', '.dfxp']);
+    return (preview.value?.items || [])
+      .filter(item => languageCodes.includes(String(item.language_suffix || '').toLowerCase())
+        && textExtensions.has(String(item.ext || '').toLowerCase()))
+      .map(item => ({
+        title: `${item.source_name || item.upload_id} · ${compactTargetName(targetMap.get(item.target_id) || {})}`,
+        value: item.upload_id,
+      }))
+  }
+
+  function selectDefaultBilingualSources() {
+    const chineseItems = mergeableChineseItems.value;
+    const englishItems = mergeableEnglishItems.value;
+    for (const chinese of chineseItems) {
+      const chineseItem = preview.value.items.find(item => item.upload_id === chinese.value);
+      const english = englishItems.find(candidate => {
+        const englishItem = preview.value.items.find(item => item.upload_id === candidate.value);
+        return englishItem?.target_id === chineseItem?.target_id
+      });
+      if (english) {
+        mergeChineseUploadId.value = chinese.value;
+        mergeEnglishUploadId.value = english.value;
+        return
+      }
+    }
+    mergeChineseUploadId.value = '';
+    mergeEnglishUploadId.value = '';
+  }
 
   function clearUploadPreviewState() {
     preview.value = null;
     lastWritten.value = [];
+    mergeChineseUploadId.value = '';
+    mergeEnglishUploadId.value = '';
   }
 
   function clearUploadDialogState() {
     files.value = [];
     preview.value = null;
     batchLanguageSuffix.value = '';
+    mergeChineseUploadId.value = '';
+    mergeEnglishUploadId.value = '';
   }
 
   function normalizePreviewItems() {
@@ -2385,6 +2479,10 @@ function useUploadPreview({
       item.output_name = item.output_name || buildOutputName(target, item);
       item.selected = item.selected !== false && (!preferSingleCandidate || index === 0);
     });
+    if (!mergeableChineseItems.value.some(item => item.value === mergeChineseUploadId.value)
+      || !mergeableEnglishItems.value.some(item => item.value === mergeEnglishUploadId.value)) {
+      selectDefaultBilingualSources();
+    }
   }
 
   function openUploadDialog(scopeTargets, title) {
@@ -2401,6 +2499,8 @@ function useUploadPreview({
     files.value = [];
     preview.value = null;
     batchLanguageSuffix.value = '';
+    mergeChineseUploadId.value = '';
+    mergeEnglishUploadId.value = '';
     lastWritten.value = [];
     error.value = '';
     message.value = '';
@@ -2542,6 +2642,41 @@ function useUploadPreview({
     });
   }
 
+  async function mergeBilingualSubtitles() {
+    if (!canMergeBilingual.value || !preview.value) return
+    mergingBilingual.value = true;
+    error.value = '';
+    try {
+      const chinese = preview.value.items.find(item => item.upload_id === mergeChineseUploadId.value);
+      const english = preview.value.items.find(item => item.upload_id === mergeEnglishUploadId.value);
+      const response = await pluginApi.value.mergeBilingualSubtitles({
+        session_id: preview.value.session_id,
+        chinese_upload_id: chinese.upload_id,
+        english_upload_id: english.upload_id,
+        target_id: chinese.target_id,
+        output_format: mergeOutputFormat.value,
+      });
+      const item = unwrapResponse(response)?.item;
+      if (!item?.upload_id) throw new Error('服务端没有返回合成字幕')
+      const target = uploadTargets.value.find(targetItem => targetItem.id === item.target_id);
+      item.output_name = item.output_name || buildOutputName(target, item);
+      preview.value.items = [
+        ...preview.value.items.filter(existing => existing.upload_id !== item.upload_id),
+        { ...item, selected: true },
+      ];
+      preview.value.items.forEach(existing => {
+        if (existing.upload_id === chinese.upload_id || existing.upload_id === english.upload_id) {
+          existing.selected = false;
+        }
+      });
+      message.value = response?.message || '已生成中英双语字幕';
+    } catch (err) {
+      error.value = errorMessage(err, '中英字幕合成失败');
+    } finally {
+      mergingBilingual.value = false;
+    }
+  }
+
   function resetUploadPreview() {
     files.value = [];
     preview.value = null;
@@ -2600,6 +2735,13 @@ function useUploadPreview({
     fixTimeline,
     batchLanguageSuffix,
     lastWritten,
+    mergingBilingual,
+    mergeChineseUploadId,
+    mergeEnglishUploadId,
+    mergeOutputFormat,
+    mergeableChineseItems,
+    mergeableEnglishItems,
+    canMergeBilingual,
     uploadTargets,
     batchUploadTargets,
     targetSelectItems,
@@ -2632,6 +2774,7 @@ function useUploadPreview({
     updateLanguageSuffix,
     togglePreviewItem,
     applyBatchLanguageSuffix,
+    mergeBilingualSubtitles,
     resetUploadPreview,
     applyUpload,
   }
@@ -2642,7 +2785,7 @@ const {toDisplayString:_toDisplayString$c,createTextVNode:_createTextVNode$b,Fra
 
 const _hoisted_1$f = ["title", "aria-expanded"];
 
-const {computed: computed$6,ref: ref$7} = await importShared('vue');
+const {computed: computed$7,ref: ref$7} = await importShared('vue');
 
 
 
@@ -2655,7 +2798,7 @@ const props = __props;
 const expanded = ref$7(false);
 
 // 仅对显示分段，最窄时优先保留扩展名。
-const parts = computed$6(() => {
+const parts = computed$7(() => {
   const match = props.text.match(/(\.[a-z]{2,3}(?:&[a-z]{2,3})?)?(\.(?:srt|ass|ssa|sbv|sub|sup|idx|vtt|webvtt|smi|sami|ttml|dfxp|mkv|mp4|strm|zip|rar|7z))$/i);
   if (!match) return [props.text]
   return [props.text.slice(0, match.index), match[1], match[2]].filter(Boolean)
@@ -2700,7 +2843,7 @@ const _hoisted_5$a = {
 const _hoisted_6$9 = { class: "ai-task-badge" };
 const _hoisted_7$9 = { class: "ai-task-main" };
 const _hoisted_8$9 = { key: 0 };
-const _hoisted_9$8 = { key: 1 };
+const _hoisted_9$9 = { key: 1 };
 const _hoisted_10$7 = { key: 2 };
 const _hoisted_11$7 = { class: "ai-task-time" };
 const _hoisted_12$7 = {
@@ -2708,7 +2851,7 @@ const _hoisted_12$7 = {
   class: "empty-state"
 };
 
-const {computed: computed$5} = await importShared('vue');
+const {computed: computed$6} = await importShared('vue');
 
 
 const _sfc_main$e = {
@@ -2756,7 +2899,7 @@ const props = __props;
 
 
 
-const aiStatusDetail = computed$5(() => buildAiStatusDetail(props.aiStatus));
+const aiStatusDetail = computed$6(() => buildAiStatusDetail(props.aiStatus));
 
 return (_ctx, _cache) => {
   const _component_VBtn = _resolveComponent$e("VBtn");
@@ -2934,7 +3077,7 @@ return (_ctx, _cache) => {
                                   text: `字幕源：${task.source_asset_name || task.source_subtitle_name}`
                                 }, null, 8, ["text"])
                               ]))
-                            : (_openBlock$e(), _createElementBlock$e("span", _hoisted_9$8, _toDisplayString$b(task.resolved_source_label || task.source_policy_label), 1)),
+                            : (_openBlock$e(), _createElementBlock$e("span", _hoisted_9$9, _toDisplayString$b(task.resolved_source_label || task.source_policy_label), 1)),
                           (task.output_name)
                             ? (_openBlock$e(), _createElementBlock$e("span", _hoisted_10$7, [
                                 _createVNode$d(FileLabel, {
@@ -2988,26 +3131,32 @@ return (_ctx, _cache) => {
 };
 const AiTaskDialog = /*#__PURE__*/_export_sfc(_sfc_main$e, [['__scopeId',"data-v-3fad3a48"]]);
 
-const {createElementVNode:_createElementVNode$c,toDisplayString:_toDisplayString$a,createTextVNode:_createTextVNode$9,resolveComponent:_resolveComponent$d,withCtx:_withCtx$b,openBlock:_openBlock$d,createBlock:_createBlock$d,createCommentVNode:_createCommentVNode$d,createVNode:_createVNode$c,renderList:_renderList$8,Fragment:_Fragment$a,createElementBlock:_createElementBlock$d,mergeProps:_mergeProps$5,normalizeClass:_normalizeClass$9} = await importShared('vue');
+const {createElementVNode:_createElementVNode$c,toDisplayString:_toDisplayString$a,resolveComponent:_resolveComponent$d,createVNode:_createVNode$c,withCtx:_withCtx$b,createTextVNode:_createTextVNode$9,openBlock:_openBlock$d,createBlock:_createBlock$d,createCommentVNode:_createCommentVNode$d,createElementBlock:_createElementBlock$d,renderList:_renderList$8,Fragment:_Fragment$a,mergeProps:_mergeProps$5,normalizeClass:_normalizeClass$9} = await importShared('vue');
 
 
 const _hoisted_1$d = { class: "online-title-actions" };
-const _hoisted_2$b = { class: "auto-queue-rates" };
-const _hoisted_3$b = {
-  key: 1,
+const _hoisted_2$b = {
+  key: 0,
+  class: "auto-queue-bulk-actions"
+};
+const _hoisted_3$b = { class: "auto-queue-rates" };
+const _hoisted_4$a = {
+  key: 2,
   class: "auto-queue-list"
 };
-const _hoisted_4$a = { class: "auto-queue-copy" };
-const _hoisted_5$9 = { key: 0 };
-const _hoisted_6$8 = { key: 1 };
-const _hoisted_7$8 = {
+const _hoisted_5$9 = { class: "auto-queue-copy" };
+const _hoisted_6$8 = { key: 0 };
+const _hoisted_7$8 = { key: 1 };
+const _hoisted_8$8 = {
   key: 0,
   class: "auto-queue-actions"
 };
-const _hoisted_8$8 = {
-  key: 2,
+const _hoisted_9$8 = {
+  key: 3,
   class: "empty-state compact-empty"
 };
+
+const {computed: computed$5} = await importShared('vue');
 
 
 const _sfc_main$d = {
@@ -3019,6 +3168,7 @@ const _sfc_main$d = {
   autoTransferQueue: { type: Object, default: () => ({}) },
   autoQueueTasks: { type: Array, default: () => [] },
   autoQueueMutating: { type: Boolean, default: false },
+  autoQueueWaitingCount: { type: Number, default: 0 },
   autoQueueActionTaskId: { type: String, default: '' },
 },
   emits: [
@@ -3026,11 +3176,17 @@ const _sfc_main$d = {
   'load-auto-transfer-queue',
   'retry-auto-transfer-task',
   'force-auto-transfer-task',
+  'cancel-pending-auto-transfer-tasks',
   'clear-auto-transfer-history',
 ],
   setup(__props) {
 
+const props = __props;
 
+const hasHistory = computed$5(() => {
+  const summary = props.autoTransferQueue.summary;
+  return summary?.completed || summary?.failed || summary?.skipped
+});
 
 
 
@@ -3049,7 +3205,7 @@ return (_ctx, _cache) => {
     fullscreen: __props.mobile,
     scrollable: __props.mobile,
     "max-width": "760",
-    "onUpdate:modelValue": _cache[3] || (_cache[3] = $event => (_ctx.$emit('update:modelValue', $event)))
+    "onUpdate:modelValue": _cache[4] || (_cache[4] = $event => (_ctx.$emit('update:modelValue', $event)))
   }, {
     default: _withCtx$b(() => [
       _createVNode$c(_component_VCard, {
@@ -3060,38 +3216,23 @@ return (_ctx, _cache) => {
           _createVNode$c(_component_VCardTitle, { class: "dialog-title" }, {
             default: _withCtx$b(() => [
               _createElementVNode$c("div", null, [
-                _cache[4] || (_cache[4] = _createElementVNode$c("span", null, "自动入库队列", -1)),
+                _cache[5] || (_cache[5] = _createElementVNode$c("span", null, "自动入库队列", -1)),
                 _createElementVNode$c("p", null, _toDisplayString$a(__props.autoQueueSummaryText), 1)
               ]),
               _createElementVNode$c("div", _hoisted_1$d, [
-                (__props.autoQueueTasks.some(task => !['pending', 'in_progress', 'retry_wait'].includes(task.status)))
-                  ? (_openBlock$d(), _createBlock$d(_component_VBtn, {
-                      key: 0,
-                      variant: "text",
-                      color: "error",
-                      "prepend-icon": "mdi-delete-sweep-outline",
-                      disabled: __props.autoQueueMutating,
-                      onClick: _cache[0] || (_cache[0] = $event => (_ctx.$emit('clear-auto-transfer-history')))
-                    }, {
-                      default: _withCtx$b(() => [...(_cache[5] || (_cache[5] = [
-                        _createTextVNode$9(" 清空历史 ", -1)
-                      ]))]),
-                      _: 1
-                    }, 8, ["disabled"]))
-                  : _createCommentVNode$d("", true),
                 _createVNode$c(_component_VBtn, {
                   variant: "tonal",
                   icon: "mdi-refresh",
                   "aria-label": "刷新队列",
                   title: "刷新队列",
                   disabled: __props.autoQueueMutating,
-                  onClick: _cache[1] || (_cache[1] = $event => (_ctx.$emit('load-auto-transfer-queue')))
+                  onClick: _cache[0] || (_cache[0] = $event => (_ctx.$emit('load-auto-transfer-queue')))
                 }, null, 8, ["disabled"]),
                 _createVNode$c(_component_VBtn, {
                   icon: "mdi-close",
                   "aria-label": "关闭队列",
                   variant: "text",
-                  onClick: _cache[2] || (_cache[2] = $event => (_ctx.$emit('update:modelValue', false)))
+                  onClick: _cache[1] || (_cache[1] = $event => (_ctx.$emit('update:modelValue', false)))
                 })
               ])
             ]),
@@ -3100,9 +3241,43 @@ return (_ctx, _cache) => {
           _createVNode$c(_component_VDivider),
           _createVNode$c(_component_VCardText, null, {
             default: _withCtx$b(() => [
+              (__props.autoQueueWaitingCount || hasHistory.value)
+                ? (_openBlock$d(), _createElementBlock$d("div", _hoisted_2$b, [
+                    (__props.autoQueueWaitingCount)
+                      ? (_openBlock$d(), _createBlock$d(_component_VBtn, {
+                          key: 0,
+                          variant: "tonal",
+                          color: "error",
+                          "prepend-icon": "mdi-cancel",
+                          disabled: __props.autoQueueMutating,
+                          onClick: _cache[2] || (_cache[2] = $event => (_ctx.$emit('cancel-pending-auto-transfer-tasks')))
+                        }, {
+                          default: _withCtx$b(() => [...(_cache[6] || (_cache[6] = [
+                            _createTextVNode$9(" 取消全部排队 ", -1)
+                          ]))]),
+                          _: 1
+                        }, 8, ["disabled"]))
+                      : _createCommentVNode$d("", true),
+                    (hasHistory.value)
+                      ? (_openBlock$d(), _createBlock$d(_component_VBtn, {
+                          key: 1,
+                          variant: "text",
+                          color: "error",
+                          "prepend-icon": "mdi-delete-sweep-outline",
+                          disabled: __props.autoQueueMutating,
+                          onClick: _cache[3] || (_cache[3] = $event => (_ctx.$emit('clear-auto-transfer-history')))
+                        }, {
+                          default: _withCtx$b(() => [...(_cache[7] || (_cache[7] = [
+                            _createTextVNode$9(" 清空历史 ", -1)
+                          ]))]),
+                          _: 1
+                        }, 8, ["disabled"]))
+                      : _createCommentVNode$d("", true)
+                  ]))
+                : _createCommentVNode$d("", true),
               (__props.autoTransferQueue.summary?.persistence_error)
                 ? (_openBlock$d(), _createBlock$d(_component_VAlert, {
-                    key: 0,
+                    key: 1,
                     type: "error",
                     variant: "tonal"
                   }, {
@@ -3112,19 +3287,19 @@ return (_ctx, _cache) => {
                     _: 1
                   }))
                 : _createCommentVNode$d("", true),
-              _createElementVNode$c("div", _hoisted_2$b, [
+              _createElementVNode$c("div", _hoisted_3$b, [
                 (_openBlock$d(true), _createElementBlock$d(_Fragment$a, null, _renderList$8(__props.autoTransferQueue.rate_limits || {}, (rate, provider) => {
                   return (_openBlock$d(), _createElementBlock$d("span", { key: provider }, _toDisplayString$a(provider) + "：" + _toDisplayString$a(rate.remaining) + "/" + _toDisplayString$a(rate.limit_per_minute) + " 可用 ", 1))
                 }), 128))
               ]),
               (__props.autoQueueTasks.length)
-                ? (_openBlock$d(), _createElementBlock$d("div", _hoisted_3$b, [
+                ? (_openBlock$d(), _createElementBlock$d("div", _hoisted_4$a, [
                     (_openBlock$d(true), _createElementBlock$d(_Fragment$a, null, _renderList$8(__props.autoQueueTasks.slice().reverse().slice(0, 12), (task) => {
                       return (_openBlock$d(), _createElementBlock$d("div", {
                         key: task.id,
                         class: _normalizeClass$9(["auto-queue-row", `auto-queue-${task.status}`])
                       }, [
-                        _createElementVNode$c("div", _hoisted_4$a, [
+                        _createElementVNode$c("div", _hoisted_5$9, [
                           _createElementVNode$c("strong", null, [
                             _createVNode$c(FileLabel, {
                               text: task.target_label || task.title || task.id
@@ -3141,14 +3316,14 @@ return (_ctx, _cache) => {
                             _: 2
                           }, 1032, ["text"]),
                           (task.next_run_at)
-                            ? (_openBlock$d(), _createElementBlock$d("small", _hoisted_5$9, "下次 " + _toDisplayString$a(task.next_run_at), 1))
+                            ? (_openBlock$d(), _createElementBlock$d("small", _hoisted_6$8, "下次 " + _toDisplayString$a(task.next_run_at), 1))
                             : _createCommentVNode$d("", true),
                           (task.auto_retry_count || task.status === 'retry_wait')
-                            ? (_openBlock$d(), _createElementBlock$d("small", _hoisted_6$8, "已自动重试 " + _toDisplayString$a(task.auto_retry_count || 0) + " 次", 1))
+                            ? (_openBlock$d(), _createElementBlock$d("small", _hoisted_7$8, "已自动重试 " + _toDisplayString$a(task.auto_retry_count || 0) + " 次", 1))
                             : _createCommentVNode$d("", true)
                         ]),
                         (task.can_retry)
-                          ? (_openBlock$d(), _createElementBlock$d("div", _hoisted_7$8, [
+                          ? (_openBlock$d(), _createElementBlock$d("div", _hoisted_8$8, [
                               (task.can_force_low_confidence)
                                 ? (_openBlock$d(), _createBlock$d(_component_VBtn, {
                                     key: 0,
@@ -3159,7 +3334,7 @@ return (_ctx, _cache) => {
                                     disabled: __props.autoQueueMutating && __props.autoQueueActionTaskId !== task.id,
                                     onClick: $event => (_ctx.$emit('force-auto-transfer-task', task))
                                   }, {
-                                    default: _withCtx$b(() => [...(_cache[6] || (_cache[6] = [
+                                    default: _withCtx$b(() => [...(_cache[8] || (_cache[8] = [
                                       _createTextVNode$9(" 强制入库 ", -1)
                                     ]))]),
                                     _: 1
@@ -3172,7 +3347,7 @@ return (_ctx, _cache) => {
                                 disabled: __props.autoQueueMutating && __props.autoQueueActionTaskId !== task.id,
                                 onClick: $event => (_ctx.$emit('retry-auto-transfer-task', task))
                               }, {
-                                default: _withCtx$b(() => [...(_cache[7] || (_cache[7] = [
+                                default: _withCtx$b(() => [...(_cache[9] || (_cache[9] = [
                                   _createTextVNode$9(" 重试 ", -1)
                                 ]))]),
                                 _: 1
@@ -3182,7 +3357,7 @@ return (_ctx, _cache) => {
                       ], 2))
                     }), 128))
                   ]))
-                : (_openBlock$d(), _createElementBlock$d("div", _hoisted_8$8, " 当前没有自动入库任务。 "))
+                : (_openBlock$d(), _createElementBlock$d("div", _hoisted_9$8, " 当前没有自动入库任务。 "))
             ]),
             _: 1
           })
@@ -3196,7 +3371,7 @@ return (_ctx, _cache) => {
 }
 
 };
-const AutoTransferQueueDialog = /*#__PURE__*/_export_sfc(_sfc_main$d, [['__scopeId',"data-v-1a9647e2"]]);
+const AutoTransferQueueDialog = /*#__PURE__*/_export_sfc(_sfc_main$d, [['__scopeId',"data-v-4ec473b6"]]);
 
 const {renderList:_renderList$7,Fragment:_Fragment$9,openBlock:_openBlock$c,createElementBlock:_createElementBlock$c,createCommentVNode:_createCommentVNode$c,toDisplayString:_toDisplayString$9,createElementVNode:_createElementVNode$b,resolveComponent:_resolveComponent$c,createVNode:_createVNode$b,createTextVNode:_createTextVNode$8,withCtx:_withCtx$a,createBlock:_createBlock$c} = await importShared('vue');
 
@@ -3330,7 +3505,7 @@ const _hoisted_10$6 = {
 const _hoisted_11$6 = { class: "history-bulk-toolbar" };
 const _hoisted_12$6 = { class: "history-bulk-copy" };
 const _hoisted_13$5 = { key: 0 };
-const _hoisted_14$4 = ["aria-label"];
+const _hoisted_14$5 = ["aria-label"];
 const _hoisted_15$4 = { class: "history-bulk-actions" };
 const _hoisted_16$4 = { class: "history-season-tree" };
 const _hoisted_17$3 = {
@@ -3512,7 +3687,7 @@ return (_ctx, _cache) => {
                                 key: 1,
                                 class: "mobile-subtitle-badge",
                                 "aria-label": `${subtitleCount(item)} 个外挂字幕`
-                              }, _toDisplayString$8(subtitleCount(item)), 9, _hoisted_14$4))
+                              }, _toDisplayString$8(subtitleCount(item)), 9, _hoisted_14$5))
                             : _createCommentVNode$b("", true)
                       ]),
                       _createElementVNode$a("div", _hoisted_15$4, [
@@ -3940,7 +4115,7 @@ const _hoisted_13$4 = {
   key: 2,
   class: "online-provider-progress"
 };
-const _hoisted_14$3 = {
+const _hoisted_14$4 = {
   key: 3,
   class: "online-loading"
 };
@@ -4336,7 +4511,7 @@ return (_ctx, _cache) => {
                         ]))
                       : _createCommentVNode$9("", true),
                     (__props.onlineSearching && !__props.filteredOnlineResults.length)
-                      ? (_openBlock$9(), _createElementBlock$9("div", _hoisted_14$3, _toDisplayString$6(__props.mobile ? '正在搜索字幕' : '正在从 API 搜索字幕，先返回的结果会先显示...'), 1))
+                      ? (_openBlock$9(), _createElementBlock$9("div", _hoisted_14$4, _toDisplayString$6(__props.mobile ? '正在搜索字幕' : '正在从 API 搜索字幕，先返回的结果会先显示...'), 1))
                       : _createCommentVNode$9("", true),
                     (__props.filteredOnlineResults.length)
                       ? (_openBlock$9(), _createElementBlock$9("div", _hoisted_15$3, [
@@ -4796,7 +4971,7 @@ const _hoisted_11$4 = {
 };
 const _hoisted_12$4 = { class: "episode-index" };
 const _hoisted_13$3 = { class: "episode-copy" };
-const _hoisted_14$2 = { class: "episode-title" };
+const _hoisted_14$3 = { class: "episode-title" };
 const _hoisted_15$2 = { class: "episode-path" };
 const _hoisted_16$2 = {
   key: 0,
@@ -5142,7 +5317,7 @@ return (_ctx, _cache) => {
                       }, null, 8, ["icon", "title", "onClick"]),
                       _createElementVNode$6("div", _hoisted_12$4, _toDisplayString$4(target.media_type === 'tv' ? `E${String(target.episode || 0).padStart(2, '0')}` : 'MOV'), 1),
                       _createElementVNode$6("div", _hoisted_13$3, [
-                        _createElementVNode$6("div", _hoisted_14$2, _toDisplayString$4(__props.compactTargetName(target)), 1),
+                        _createElementVNode$6("div", _hoisted_14$3, _toDisplayString$4(__props.compactTargetName(target)), 1),
                         _createElementVNode$6("div", _hoisted_15$2, _toDisplayString$4(target.relative_path), 1),
                         (_unref$1(embeddedSubtitleLabel)(target))
                           ? (_openBlock$6(), _createElementBlock$6("div", _hoisted_16$2, _toDisplayString$4(_unref$1(embeddedSubtitleLabel)(target)), 1))
@@ -5393,11 +5568,12 @@ const _hoisted_7$3 = {
   class: "section-kicker"
 };
 const _hoisted_8$3 = { class: "batch-language" };
-const _hoisted_9$3 = { class: "subtitle-source" };
-const _hoisted_10$3 = { key: 0 };
-const _hoisted_11$3 = ["title"];
-const _hoisted_12$3 = { class: "target-option" };
-const _hoisted_13$2 = { class: "output-name" };
+const _hoisted_9$3 = { class: "bilingual-merge" };
+const _hoisted_10$3 = { class: "subtitle-source" };
+const _hoisted_11$3 = { key: 0 };
+const _hoisted_12$3 = ["title"];
+const _hoisted_13$2 = { class: "target-option" };
+const _hoisted_14$2 = { class: "output-name" };
 
 const {ref: ref$3} = await importShared('vue');
 
@@ -5425,6 +5601,13 @@ const _sfc_main$5 = {
   files: { type: Array, default: () => [] },
   preview: { type: Object, default: null },
   batchLanguageSuffix: { type: String, default: '' },
+  mergingBilingual: { type: Boolean, default: false },
+  canMergeBilingual: { type: Boolean, default: false },
+  mergeChineseUploadId: { type: String, default: '' },
+  mergeEnglishUploadId: { type: String, default: '' },
+  mergeOutputFormat: { type: String, default: '.srt' },
+  mergeableChineseItems: { type: Array, default: () => [] },
+  mergeableEnglishItems: { type: Array, default: () => [] },
   targetSelectItems: { type: Array, default: () => [] },
   uploadTargets: { type: Array, default: () => [] },
   fixTimeline: { type: Boolean, default: false },
@@ -5447,6 +5630,10 @@ const _sfc_main$5 = {
   'toggle-preview-item',
   'update-preview-target',
   'update-language-suffix',
+  'update-merge-chinese',
+  'update-merge-english',
+  'update-merge-format',
+  'merge-bilingual',
 ],
   setup(__props, { emit: __emit }) {
 
@@ -5489,9 +5676,9 @@ return (_ctx, _cache) => {
   const _component_VCardActions = _resolveComponent$5("VCardActions");
   const _component_VAlert = _resolveComponent$5("VAlert");
   const _component_VCombobox = _resolveComponent$5("VCombobox");
+  const _component_VSelect = _resolveComponent$5("VSelect");
   const _component_VCheckbox = _resolveComponent$5("VCheckbox");
   const _component_VListItem = _resolveComponent$5("VListItem");
-  const _component_VSelect = _resolveComponent$5("VSelect");
   const _component_VTextField = _resolveComponent$5("VTextField");
   const _component_VCardText = _resolveComponent$5("VCardText");
   const _component_VCard = _resolveComponent$5("VCard");
@@ -5502,7 +5689,7 @@ return (_ctx, _cache) => {
     fullscreen: __props.mobile,
     scrollable: __props.mobile,
     "max-width": "980",
-    "onUpdate:modelValue": _cache[10] || (_cache[10] = $event => (_ctx.$emit('update:modelValue', $event)))
+    "onUpdate:modelValue": _cache[14] || (_cache[14] = $event => (_ctx.$emit('update:modelValue', $event)))
   }, {
     default: _withCtx$4(() => [
       _createVNode$5(_component_VCard, {
@@ -5537,7 +5724,7 @@ return (_ctx, _cache) => {
                         variant: "text",
                         onClick: _cache[1] || (_cache[1] = $event => (_ctx.$emit('update:modelValue', false)))
                       }, {
-                        default: _withCtx$4(() => [...(_cache[11] || (_cache[11] = [
+                        default: _withCtx$4(() => [...(_cache[15] || (_cache[15] = [
                           _createTextVNode$2("关闭", -1)
                         ]))]),
                         _: 1
@@ -5589,7 +5776,7 @@ return (_ctx, _cache) => {
                         loading: __props.applying,
                         onClick: _cache[4] || (_cache[4] = $event => (_ctx.$emit('apply-upload')))
                       }, {
-                        default: _withCtx$4(() => [...(_cache[12] || (_cache[12] = [
+                        default: _withCtx$4(() => [...(_cache[16] || (_cache[16] = [
                           _createTextVNode$2(" 写入字幕 ", -1)
                         ]))]),
                         _: 1
@@ -5623,9 +5810,9 @@ return (_ctx, _cache) => {
                     onDragover: _cache[6] || (_cache[6] = $event => (_ctx.$emit('dragover', $event))),
                     onDragleave: _cache[7] || (_cache[7] = $event => (_ctx.$emit('dragleave', $event)))
                   }, [
-                    _cache[14] || (_cache[14] = _createElementVNode$5("div", { class: "dropzone-icon" }, "SRT / ASS / SUP / ZIP / RAR / 7Z", -1)),
+                    _cache[18] || (_cache[18] = _createElementVNode$5("div", { class: "dropzone-icon" }, "SRT / ASS / SUP / ZIP / RAR / 7Z", -1)),
                     _createElementVNode$5("div", _hoisted_2$5, _toDisplayString$3(__props.mobile ? '添加字幕或压缩包' : '把字幕或压缩包拖到这里'), 1),
-                    _cache[15] || (_cache[15] = _createElementVNode$5("div", { class: "dropzone-text" }, " 支持字幕文件、ZIP、RAR、7Z；RAR / 7Z 默认使用容器内 unar 解压。 ", -1)),
+                    _cache[19] || (_cache[19] = _createElementVNode$5("div", { class: "dropzone-text" }, " 支持字幕文件、ZIP、RAR、7Z；RAR / 7Z 默认使用容器内 unar 解压。 ", -1)),
                     _createVNode$5(_component_VBtn, {
                       color: "primary",
                       variant: "flat",
@@ -5633,7 +5820,7 @@ return (_ctx, _cache) => {
                       loading: __props.preparing,
                       onClick: openFileDialog
                     }, {
-                      default: _withCtx$4(() => [...(_cache[13] || (_cache[13] = [
+                      default: _withCtx$4(() => [...(_cache[17] || (_cache[17] = [
                         _createTextVNode$2(" 选择文件 ", -1)
                       ]))]),
                       _: 1
@@ -5686,7 +5873,7 @@ return (_ctx, _cache) => {
                           color: "error",
                           onClick: $event => (_ctx.$emit('remove-file', file))
                         }, {
-                          default: _withCtx$4(() => [...(_cache[16] || (_cache[16] = [
+                          default: _withCtx$4(() => [...(_cache[20] || (_cache[20] = [
                             _createTextVNode$2("移除", -1)
                           ]))]),
                           _: 1
@@ -5702,7 +5889,7 @@ return (_ctx, _cache) => {
                         (!__props.mobile)
                           ? (_openBlock$5(), _createElementBlock$5("div", _hoisted_7$3, "海拉鲁字幕大师"))
                           : _createCommentVNode$5("", true),
-                        _cache[17] || (_cache[17] = _createElementVNode$5("h3", null, "确认集数与输出文件名", -1))
+                        _cache[21] || (_cache[21] = _createElementVNode$5("h3", null, "确认集数与输出文件名", -1))
                       ]),
                       _createElementVNode$5("div", _hoisted_8$3, [
                         _createVNode$5(_component_VCombobox, {
@@ -5724,12 +5911,60 @@ return (_ctx, _cache) => {
                           disabled: !__props.batchLanguageSuffix.trim(),
                           onClick: _cache[9] || (_cache[9] = $event => (_ctx.$emit('apply-batch-language-suffix')))
                         }, {
-                          default: _withCtx$4(() => [...(_cache[18] || (_cache[18] = [
+                          default: _withCtx$4(() => [...(_cache[22] || (_cache[22] = [
                             _createTextVNode$2(" 应用到全部 ", -1)
                           ]))]),
                           _: 1
                         }, 8, ["disabled"])
                       ])
+                    ]),
+                    _createElementVNode$5("div", _hoisted_9$3, [
+                      _cache[24] || (_cache[24] = _createElementVNode$5("div", { class: "bilingual-merge-title" }, [
+                        _createElementVNode$5("strong", null, "合成中英双语字幕"),
+                        _createElementVNode$5("span", null, "按两份字幕的时间重叠配对，未配对的字幕也会保留。")
+                      ], -1)),
+                      _createVNode$5(_component_VSelect, {
+                        "mobile-layout": false,
+                        "model-value": __props.mergeChineseUploadId,
+                        items: __props.mergeableChineseItems,
+                        label: "中文字幕",
+                        variant: "outlined",
+                        density: "comfortable",
+                        "hide-details": "",
+                        "onUpdate:modelValue": _cache[10] || (_cache[10] = $event => (_ctx.$emit('update-merge-chinese', $event)))
+                      }, null, 8, ["model-value", "items"]),
+                      _createVNode$5(_component_VSelect, {
+                        "mobile-layout": false,
+                        "model-value": __props.mergeEnglishUploadId,
+                        items: __props.mergeableEnglishItems,
+                        label: "英文字幕",
+                        variant: "outlined",
+                        density: "comfortable",
+                        "hide-details": "",
+                        "onUpdate:modelValue": _cache[11] || (_cache[11] = $event => (_ctx.$emit('update-merge-english', $event)))
+                      }, null, 8, ["model-value", "items"]),
+                      _createVNode$5(_component_VSelect, {
+                        "mobile-layout": false,
+                        "model-value": __props.mergeOutputFormat,
+                        items: [{ title: 'SRT（通用）', value: '.srt' }, { title: 'ASS（独立样式）', value: '.ass' }],
+                        label: "输出格式",
+                        variant: "outlined",
+                        density: "comfortable",
+                        "hide-details": "",
+                        "onUpdate:modelValue": _cache[12] || (_cache[12] = $event => (_ctx.$emit('update-merge-format', $event)))
+                      }, null, 8, ["model-value"]),
+                      _createVNode$5(_component_VBtn, {
+                        color: "primary",
+                        variant: "tonal",
+                        disabled: !__props.canMergeBilingual,
+                        loading: __props.mergingBilingual,
+                        onClick: _cache[13] || (_cache[13] = $event => (_ctx.$emit('merge-bilingual')))
+                      }, {
+                        default: _withCtx$4(() => [...(_cache[23] || (_cache[23] = [
+                          _createTextVNode$2(" 生成双语字幕 ", -1)
+                        ]))]),
+                        _: 1
+                      }, 8, ["disabled", "loading"])
                     ]),
                     (_openBlock$5(true), _createElementBlock$5(_Fragment$5, null, _renderList$3(__props.preview.items, (item) => {
                       return (_openBlock$5(), _createElementBlock$5("div", {
@@ -5742,14 +5977,14 @@ return (_ctx, _cache) => {
                           "hide-details": "",
                           "onUpdate:modelValue": value => _ctx.$emit('toggle-preview-item', item.upload_id, value)
                         }, null, 8, ["model-value", "onUpdate:modelValue"]),
-                        _createElementVNode$5("div", _hoisted_9$3, [
+                        _createElementVNode$5("div", _hoisted_10$3, [
                           _createElementVNode$5("strong", null, [
                             _createVNode$5(FileLabel, {
                               text: item.source_name
                             }, null, 8, ["text"])
                           ]),
                           (item.archive_name)
-                            ? (_openBlock$5(), _createElementBlock$5("span", _hoisted_10$3, [
+                            ? (_openBlock$5(), _createElementBlock$5("span", _hoisted_11$3, [
                                 _createVNode$5(FileLabel, {
                                   text: `来自 ${item.archive_name}`
                                 }, null, 8, ["text"])
@@ -5772,12 +6007,12 @@ return (_ctx, _cache) => {
                             _createElementVNode$5("span", {
                               class: "text-truncate",
                               title: option.title
-                            }, _toDisplayString$3(option.title), 9, _hoisted_11$3)
+                            }, _toDisplayString$3(option.title), 9, _hoisted_12$3)
                           ]),
                           item: _withCtx$4(({ item: option, props: optionProps }) => [
                             _createVNode$5(_component_VListItem, _mergeProps$3({ ref_for: true }, optionProps), {
                               title: _withCtx$4(() => [
-                                _createElementVNode$5("span", _hoisted_12$3, _toDisplayString$3(option.title), 1)
+                                _createElementVNode$5("span", _hoisted_13$2, _toDisplayString$3(option.title), 1)
                               ]),
                               _: 2
                             }, 1040)
@@ -5794,8 +6029,8 @@ return (_ctx, _cache) => {
                           disabled: item.selected === false,
                           "onUpdate:modelValue": value => _ctx.$emit('update-language-suffix', item.upload_id, value)
                         }, null, 8, ["model-value", "disabled", "onUpdate:modelValue"]),
-                        _createElementVNode$5("div", _hoisted_13$2, [
-                          _cache[19] || (_cache[19] = _createElementVNode$5("span", null, "改名为", -1)),
+                        _createElementVNode$5("div", _hoisted_14$2, [
+                          _cache[25] || (_cache[25] = _createElementVNode$5("span", null, "改名为", -1)),
                           _createElementVNode$5("strong", null, [
                             _createVNode$5(FileLabel, {
                               text: item.output_name || __props.buildOutputName(__props.uploadTargets.find(target => target.id === item.target_id), item) || '待选择目标'
@@ -5819,7 +6054,7 @@ return (_ctx, _cache) => {
 }
 
 };
-const UploadDialog = /*#__PURE__*/_export_sfc(_sfc_main$5, [['__scopeId',"data-v-0312a173"]]);
+const UploadDialog = /*#__PURE__*/_export_sfc(_sfc_main$5, [['__scopeId',"data-v-15d3dcd6"]]);
 
 const {resolveComponent:_resolveComponent$4,createVNode:_createVNode$4,toDisplayString:_toDisplayString$2,createElementVNode:_createElementVNode$4,openBlock:_openBlock$4,createElementBlock:_createElementBlock$4,createCommentVNode:_createCommentVNode$4,mergeProps:_mergeProps$2,createBlock:_createBlock$4,withCtx:_withCtx$3,renderList:_renderList$2,Fragment:_Fragment$4,normalizeClass:_normalizeClass$3} = await importShared('vue');
 
@@ -6893,12 +7128,14 @@ const {
   autoQueueDialog,
   autoQueueMutating,
   autoQueueActionTaskId,
+  autoQueueWaitingCount,
   autoQueueTasks,
   autoQueueSummaryText,
   applyAutoTransferSummary,
   stopAutoQueuePolling,
   loadAutoTransferQueue,
   retryAutoTransferTask,
+  cancelPendingAutoTransferTasks,
   clearAutoTransferHistory,
 } = useAutoTransferQueue({
   pluginApi,
@@ -7008,6 +7245,13 @@ const {
   fixTimeline,
   batchLanguageSuffix,
   lastWritten,
+  mergingBilingual,
+  mergeChineseUploadId,
+  mergeEnglishUploadId,
+  mergeOutputFormat,
+  mergeableChineseItems,
+  mergeableEnglishItems,
+  canMergeBilingual,
   uploadTargets,
   batchUploadTargets,
   targetSelectItems,
@@ -7031,6 +7275,7 @@ const {
   updateLanguageSuffix,
   togglePreviewItem,
   applyBatchLanguageSuffix,
+  mergeBilingualSubtitles,
   resetUploadPreview,
   applyUpload,
 } = useUploadPreview({
@@ -7595,7 +7840,7 @@ return (_ctx, _cache) => {
           color: "transparent"
         }, {
           default: _withCtx(() => [
-            _cache[23] || (_cache[23] = _createElementVNode("div", { class: "text-subtitle-1 ms-3" }, "海拉鲁字幕大师", -1)),
+            _cache[26] || (_cache[26] = _createElementVNode("div", { class: "text-subtitle-1 ms-3" }, "海拉鲁字幕大师", -1)),
             _createVNode(_component_VSpacer),
             _createVNode(_component_VTooltip, {
               text: "插件设置",
@@ -7829,11 +8074,13 @@ return (_ctx, _cache) => {
       "auto-queue-tasks": _unref(autoQueueTasks),
       "auto-queue-mutating": _unref(autoQueueMutating),
       "auto-queue-action-task-id": _unref(autoQueueActionTaskId),
+      "auto-queue-waiting-count": _unref(autoQueueWaitingCount),
       onLoadAutoTransferQueue: _unref(loadAutoTransferQueue),
       onRetryAutoTransferTask: _unref(retryAutoTransferTask),
       onForceAutoTransferTask: _cache[9] || (_cache[9] = task => _unref(retryAutoTransferTask)(task, { forceLowConfidence: true })),
+      onCancelPendingAutoTransferTasks: _unref(cancelPendingAutoTransferTasks),
       onClearAutoTransferHistory: _unref(clearAutoTransferHistory)
-    }, null, 8, ["modelValue", "mobile", "auto-queue-summary-text", "auto-transfer-queue", "auto-queue-tasks", "auto-queue-mutating", "auto-queue-action-task-id", "onLoadAutoTransferQueue", "onRetryAutoTransferTask", "onClearAutoTransferHistory"]),
+    }, null, 8, ["modelValue", "mobile", "auto-queue-summary-text", "auto-transfer-queue", "auto-queue-tasks", "auto-queue-mutating", "auto-queue-action-task-id", "auto-queue-waiting-count", "onLoadAutoTransferQueue", "onRetryAutoTransferTask", "onCancelPendingAutoTransferTasks", "onClearAutoTransferHistory"]),
     _createVNode(AiTaskDialog, {
       modelValue: _unref(aiTaskDialog),
       "onUpdate:modelValue": _cache[10] || (_cache[10] = $event => (_isRef(aiTaskDialog) ? (aiTaskDialog).value = $event : null)),
@@ -7948,6 +8195,13 @@ return (_ctx, _cache) => {
       "timeline-missing": _unref(timelineMissing),
       files: _unref(files),
       preview: _unref(preview),
+      "merging-bilingual": _unref(mergingBilingual),
+      "can-merge-bilingual": _unref(canMergeBilingual),
+      "merge-chinese-upload-id": _unref(mergeChineseUploadId),
+      "merge-english-upload-id": _unref(mergeEnglishUploadId),
+      "merge-output-format": _unref(mergeOutputFormat),
+      "mergeable-chinese-items": _unref(mergeableChineseItems),
+      "mergeable-english-items": _unref(mergeableEnglishItems),
       "target-select-items": _unref(targetSelectItems),
       "upload-targets": _unref(uploadTargets),
       "format-bytes": _unref(formatBytes),
@@ -7963,13 +8217,17 @@ return (_ctx, _cache) => {
       onApplyBatchLanguageSuffix: _unref(applyBatchLanguageSuffix),
       onTogglePreviewItem: _unref(togglePreviewItem),
       onUpdatePreviewTarget: _unref(updatePreviewTarget),
-      onUpdateLanguageSuffix: _unref(updateLanguageSuffix)
-    }, null, 8, ["modelValue", "error", "mobile", "fix-timeline", "batch-language-suffix", "upload-title", "has-preview-items", "all-selected-preview-targets-are-stream", "has-selected-preview-stream-targets", "timeline-available", "applying", "can-apply", "dragging", "preparing", "rar-python-available", "rar-available", "archive-status", "rar-dependency-status", "timeline-missing", "files", "preview", "target-select-items", "upload-targets", "format-bytes", "rar-dependency-mode-label", "build-output-name", "onResetUploadPreview", "onApplyUpload", "onPickFiles", "onDrop", "onDragover", "onDragleave", "onRemoveFile", "onApplyBatchLanguageSuffix", "onTogglePreviewItem", "onUpdatePreviewTarget", "onUpdateLanguageSuffix"])
+      onUpdateLanguageSuffix: _unref(updateLanguageSuffix),
+      onUpdateMergeChinese: _cache[23] || (_cache[23] = $event => (mergeChineseUploadId.value = $event)),
+      onUpdateMergeEnglish: _cache[24] || (_cache[24] = $event => (mergeEnglishUploadId.value = $event)),
+      onUpdateMergeFormat: _cache[25] || (_cache[25] = $event => (mergeOutputFormat.value = $event)),
+      onMergeBilingual: _unref(mergeBilingualSubtitles)
+    }, null, 8, ["modelValue", "error", "mobile", "fix-timeline", "batch-language-suffix", "upload-title", "has-preview-items", "all-selected-preview-targets-are-stream", "has-selected-preview-stream-targets", "timeline-available", "applying", "can-apply", "dragging", "preparing", "rar-python-available", "rar-available", "archive-status", "rar-dependency-status", "timeline-missing", "files", "preview", "merging-bilingual", "can-merge-bilingual", "merge-chinese-upload-id", "merge-english-upload-id", "merge-output-format", "mergeable-chinese-items", "mergeable-english-items", "target-select-items", "upload-targets", "format-bytes", "rar-dependency-mode-label", "build-output-name", "onResetUploadPreview", "onApplyUpload", "onPickFiles", "onDrop", "onDragover", "onDragleave", "onRemoveFile", "onApplyBatchLanguageSuffix", "onTogglePreviewItem", "onUpdatePreviewTarget", "onUpdateLanguageSuffix", "onMergeBilingual"])
   ], 64))
 }
 }
 
 };
-const AppPage = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-3e3de07e"]]);
+const AppPage = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-c4609ff4"]]);
 
 export { AppPage as default };

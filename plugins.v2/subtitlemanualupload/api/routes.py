@@ -82,6 +82,13 @@ def build_api_routes(owner: Any) -> List[Dict[str, Any]]:
             "summary": "重试自动入库字幕任务",
         },
         {
+            "path": "/auto_transfer_queue/cancel_pending",
+            "endpoint": status_api.cancel_pending_auto_transfer_tasks,
+            "methods": ["POST"],
+            "auth": "bear",
+            "summary": "取消全部排队和等待重试的自动入库字幕任务",
+        },
+        {
             "path": "/auto_transfer_queue/clear_history",
             "endpoint": status_api.clear_auto_transfer_history,
             "methods": ["POST"],
@@ -101,6 +108,13 @@ def build_api_routes(owner: Any) -> List[Dict[str, Any]]:
             "methods": ["POST"],
             "auth": "bear",
             "summary": "应用字幕匹配结果并写入目标目录",
+        },
+        {
+            "path": "/merge_bilingual_subtitles",
+            "endpoint": upload_api.merge_bilingual_subtitles,
+            "methods": ["POST"],
+            "auth": "bear",
+            "summary": "合成上传会话中的中文与英文字幕",
         },
         {
             "path": "/clear_subtitles",

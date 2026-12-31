@@ -176,12 +176,14 @@ const {
   autoQueueDialog,
   autoQueueMutating,
   autoQueueActionTaskId,
+  autoQueueWaitingCount,
   autoQueueTasks,
   autoQueueSummaryText,
   applyAutoTransferSummary,
   stopAutoQueuePolling,
   loadAutoTransferQueue,
   retryAutoTransferTask,
+  cancelPendingAutoTransferTasks,
   clearAutoTransferHistory,
 } = useAutoTransferQueue({
   pluginApi,
@@ -295,6 +297,13 @@ const {
   fixTimeline,
   batchLanguageSuffix,
   lastWritten,
+  mergingBilingual,
+  mergeChineseUploadId,
+  mergeEnglishUploadId,
+  mergeOutputFormat,
+  mergeableChineseItems,
+  mergeableEnglishItems,
+  canMergeBilingual,
   uploadTargets,
   batchUploadTargets,
   targetSelectItems,
@@ -320,6 +329,7 @@ const {
   updateLanguageSuffix,
   togglePreviewItem,
   applyBatchLanguageSuffix,
+  mergeBilingualSubtitles,
   resetUploadPreview,
   applyUpload,
 } = useUploadPreview({
@@ -1102,9 +1112,11 @@ defineExpose({
       :auto-queue-tasks="autoQueueTasks"
       :auto-queue-mutating="autoQueueMutating"
       :auto-queue-action-task-id="autoQueueActionTaskId"
+      :auto-queue-waiting-count="autoQueueWaitingCount"
       @load-auto-transfer-queue="loadAutoTransferQueue"
       @retry-auto-transfer-task="retryAutoTransferTask"
       @force-auto-transfer-task="task => retryAutoTransferTask(task, { forceLowConfidence: true })"
+      @cancel-pending-auto-transfer-tasks="cancelPendingAutoTransferTasks"
       @clear-auto-transfer-history="clearAutoTransferHistory"
     />
 
@@ -1207,6 +1219,13 @@ defineExpose({
       :timeline-missing="timelineMissing"
       :files="files"
       :preview="preview"
+      :merging-bilingual="mergingBilingual"
+      :can-merge-bilingual="canMergeBilingual"
+      :merge-chinese-upload-id="mergeChineseUploadId"
+      :merge-english-upload-id="mergeEnglishUploadId"
+      :merge-output-format="mergeOutputFormat"
+      :mergeable-chinese-items="mergeableChineseItems"
+      :mergeable-english-items="mergeableEnglishItems"
       :target-select-items="targetSelectItems"
       :upload-targets="uploadTargets"
       :format-bytes="formatBytes"
@@ -1223,6 +1242,10 @@ defineExpose({
       @toggle-preview-item="togglePreviewItem"
       @update-preview-target="updatePreviewTarget"
       @update-language-suffix="updateLanguageSuffix"
+      @update-merge-chinese="mergeChineseUploadId = $event"
+      @update-merge-english="mergeEnglishUploadId = $event"
+      @update-merge-format="mergeOutputFormat = $event"
+      @merge-bilingual="mergeBilingualSubtitles"
   />
 </template>
 

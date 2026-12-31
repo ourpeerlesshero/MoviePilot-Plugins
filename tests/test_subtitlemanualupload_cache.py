@@ -610,9 +610,11 @@ def test_plugin_api_route_contract_is_stable():
         ("/timeline_fix_existing", ("POST",), "bear", "对匹配历史中的外挂字幕执行智能调轴"),
         ("/auto_transfer_queue", ("GET",), "bear", "查询入库自动字幕处理队列"),
         ("/auto_transfer_queue/retry", ("POST",), "bear", "重试自动入库字幕任务"),
+        ("/auto_transfer_queue/cancel_pending", ("POST",), "bear", "取消全部排队和等待重试的自动入库字幕任务"),
         ("/auto_transfer_queue/clear_history", ("POST",), "bear", "清空自动入库字幕历史任务"),
         ("/prepare_upload", ("POST",), "bear", "上传字幕并生成匹配预览"),
         ("/apply_upload", ("POST",), "bear", "应用字幕匹配结果并写入目标目录"),
+        ("/merge_bilingual_subtitles", ("POST",), "bear", "合成上传会话中的中文与英文字幕"),
         ("/clear_subtitles", ("POST",), "bear", "清空选中目标视频的外挂字幕"),
         ("/delete_subtitle", ("POST",), "bear", "删除单个已匹配外挂字幕"),
         ("/restore_subtitle_backup", ("POST",), "bear", "恢复智能调轴前的字幕备份"),
@@ -1588,6 +1590,22 @@ def test_detect_language_profile_prefers_suffix_token_before_subtitle_extension(
     name = "Jack.Reacher.Never.Go.Back.2016.1080p.KORSUB.HDRip.x264.AAC2.0-STUTTERSHIT.eng.srt"
     assert language.detect_language_profile(name, b"", cls._subtitle_exts)["suffix"] == "eng"
     assert language.detect_language_profile("Example.Movie.2024.zh.en.ass", b"", cls._subtitle_exts)["suffix"] == "chi&eng"
+
+
+def test_detect_language_profile_reads_bilingual_label_before_emby_language_code():
+    module, _, _ = load_plugin_module()
+    language = plugin_submodule(module, "matching.subtitle_language")
+    cls = module.SubtitleManualUpload
+
+    assert language.detect_language_profile(
+        "Movie.中英双语AIASR.zh-CN.srt", b"", cls._subtitle_exts
+    ) == {"suffix": "chi&eng", "label": "中英双语"}
+    assert language.detect_language_profile(
+        "Movie.中英双语.zh-CN.srt", b"", cls._subtitle_exts
+    ) == {"suffix": "chi&eng", "label": "中英双语"}
+    assert language.detect_language_profile(
+        "Movie.中英双语.zh-CN.srt", "这是纯中文字幕".encode(), cls._subtitle_exts
+    ) == {"suffix": "chi", "label": "中文"}
 
 
 def test_strm_target_skips_timeline_fixing(tmp_path):
@@ -4006,6 +4024,45 @@ def test_api_auto_transfer_queue_uses_auto_transfer_service_directly():
     assert response["data"]["summary"]["total"] == 0
 
 
+def test_cancel_pending_endpoint_preserves_running_tasks_and_reports_saved_count(tmp_path):
+    module, _, _ = load_plugin_module()
+    plugin = make_plugin(module)
+    service = auto_transfer_service_with(plugin)
+    service._queue._ensure_worker = lambda: None
+    entries = [make_auto_entry(tmp_path, filename=f"Movie-{i}.mkv", id=str(i)) for i in range(3)]
+    assert service.enqueue_transfer_auto_entries(entries) == (3, 0)
+    running, waiting, _ = plugin._auto_transfer_tasks
+    service.update_auto_transfer_task(running, status="in_progress")
+    service.update_auto_transfer_task(waiting, status="retry_wait")
+    cancel = api_endpoint(plugin, "/auto_transfer_queue/cancel_pending")
+
+    result = cancel(FakeRequest({}))
+    assert result["success"] and result["data"]["cancelled"] == 2
+    assert "已取消 2 个" in result["message"]
+    assert result["data"]["summary"]["active"] == 1
+    assert [task["id"] for task in result["data"]["tasks"]] == [running]
+    assert cancel(FakeRequest({}))["data"]["cancelled"] == 0
+
+
+def test_cancel_pending_endpoint_reports_storage_failure(tmp_path, monkeypatch):
+    module, _, _ = load_plugin_module()
+    plugin = make_plugin(module)
+    service = auto_transfer_service_with(plugin)
+    service._queue._ensure_worker = lambda: None
+    service.enqueue_transfer_auto_entries([make_auto_entry(tmp_path, filename="Pending.mkv")])
+
+    def fail_save(key, data):
+        raise OSError("storage offline")
+
+    monkeypatch.setattr(plugin, "save_data", fail_save)
+    cancel = api_endpoint(plugin, "/auto_transfer_queue/cancel_pending")
+    with pytest.raises(module.HTTPException) as exc:
+        cancel(FakeRequest({}))
+    assert exc.value.status_code == 500
+    assert "已保留原任务" in exc.value.detail
+    assert service.auto_transfer_queue_summary()["pending"] == 1
+
+
 def test_api_auto_transfer_queue_mutations_use_service_and_return_snapshot():
     module, _, _ = load_plugin_module()
     plugin = make_plugin(module)
@@ -5396,7 +5453,8 @@ def test_auto_strict_language_downloads_generic_pack_and_writes_only_selected_pa
     files = {}
     for name in ("Movie.chi.jp.srt", "Movie.chi.eng.srt"):
         path = tmp_path / name
-        path.write_text("1\n00:00:01,000 --> 00:00:02,000\n你好\n", encoding="utf-8")
+        dialogue = "你好\nHello" if name.endswith("chi.eng.srt") else "你好"
+        path.write_text(f"1\n00:00:01,000 --> 00:00:02,000\n{dialogue}\n", encoding="utf-8")
         files[name] = path
 
     class FakeAutoService:

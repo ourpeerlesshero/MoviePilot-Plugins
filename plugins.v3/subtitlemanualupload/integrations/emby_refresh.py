@@ -76,14 +76,75 @@ class EmbyConnection:
 
 
 class EmbyRefreshService(EmbyConnection):
+    def _configured_refresh_instances(self) -> list[tuple[str, str, Any]]:
+        """Read configured Emby and Jellyfin instances from MoviePilot."""
+        collected: list[tuple[str, str, Any]] = []
+        for module_name in ("app.application.mediaserver", "app.helper.mediaserver"):
+            try:
+                helper_module = import_module(module_name)
+            except ModuleNotFoundError as exc:
+                if exc.name not in {module_name, module_name.rsplit(".", 1)[0]}:
+                    raise
+                continue
+            try:
+                services = helper_module.MediaServerHelper().get_services() or {}
+            except Exception as exc:
+                self._logger.warning("[SubtitleManualUpload] 读取 MoviePilot 媒体服务器目录失败: %s", exc)
+                continue
+            for name, service in services.items():
+                instance = getattr(service, "instance", None)
+                server_type = str(getattr(service, "type", "")).lower()
+                if instance is None or server_type not in {"emby", "jellyfin"}:
+                    continue
+                if self._is_inactive(instance):
+                    continue
+                collected.append((server_type, name or "default", instance))
+            if collected:
+                return collected
+
+        try:
+            try:
+                module_manager = import_module("app.sdk.plugin").ModuleManager
+            except ModuleNotFoundError as exc:
+                if exc.name not in {"app.sdk", "app.sdk.plugin"}:
+                    raise
+                module_manager = import_module("app.core.module").ModuleManager
+            manager = module_manager()
+            for server_type, mod_name in (("emby", "EmbyModule"), ("jellyfin", "JellyfinModule")):
+                module = manager.get_running_module(mod_name)
+                if not module:
+                    continue
+                for name, instance in module.get_instances().items():
+                    if not self._is_inactive(instance):
+                        collected.append((server_type, name, instance))
+            return collected
+        except Exception as exc:
+            self._logger.warning("[SubtitleManualUpload] 读取 MoviePilot 媒体服务器实例失败: %s", exc)
+            return []
+
+    @staticmethod
+    def _extract_target_paths(targets: list[dict[str, Any]]) -> list[str]:
+        paths: list[str] = []
+        seen: set[str] = set()
+        for target in targets:
+            if not isinstance(target, dict):
+                continue
+            raw_path = target.get("path") or target.get("video_path") or ""
+            path = str(raw_path).strip()
+            if path and path not in seen:
+                seen.add(path)
+                paths.append(path)
+        return paths
+
     def refresh_for_videos(self, targets: Iterable[dict[str, Any]]) -> bool:
-        """Prefer Strm Assistant's external subtitle task, then refresh the library if absent."""
-        if not any(target for target in targets):
+        """Refresh Emby (Strm Assistant / library) and Jellyfin (Media/Updated / library)."""
+        target_list = [target for target in targets if target]
+        if not target_list:
             return False
 
-        instances = self._configured_instances()
+        instances = self._configured_refresh_instances()
         if not instances:
-            self._logger.info("[SubtitleManualUpload] 未配置可用的 Emby 实例，跳过外挂字幕扫描")
+            self._logger.info("[SubtitleManualUpload] 未配置可用的 Emby/Jellyfin 实例，跳过外挂字幕扫描")
             return False
 
         try:
@@ -92,11 +153,75 @@ class EmbyRefreshService(EmbyConnection):
             self._logger.warning("[SubtitleManualUpload] MoviePilot HTTP 客户端不可用: %s", exc)
             return False
 
+        target_paths = self._extract_target_paths(target_list)
         started = False
-        for name, instance in instances.items():
-            if self._start_external_track_scan(name, instance, request_utils):
+        for server_type, name, instance in instances:
+            if server_type == "jellyfin":
+                if self._refresh_jellyfin(name, instance, target_paths, request_utils):
+                    started = True
+            elif self._start_external_track_scan(name, instance, request_utils):
                 started = True
         return started
+
+    def _refresh_jellyfin(
+        self,
+        name: str,
+        instance: Any,
+        target_paths: list[str],
+        request_utils: Any,
+    ) -> bool:
+        host = getattr(instance, "_host", None)
+        api_key = getattr(instance, "_apikey", None)
+        if not host or not api_key:
+            self._logger.warning("[SubtitleManualUpload] Jellyfin 实例缺少连接信息 name=%s", name)
+            return False
+
+        base_url = host.rstrip("/") + "/"
+        params = {"api_key": api_key}
+        if target_paths:
+            payload = {"Updates": [{"Path": path, "UpdateType": "Modified"} for path in target_paths]}
+            try:
+                response = request_utils.post_res(
+                    base_url + "Library/Media/Updated",
+                    params=params,
+                    json=payload,
+                    timeout=_REQUEST_TIMEOUT_SECONDS,
+                )
+                if response is not None and 200 <= response.status_code < 300:
+                    self._logger.info(
+                        "[SubtitleManualUpload] 已触发 Jellyfin 增量路径刷新 name=%s count=%s",
+                        name,
+                        len(target_paths),
+                    )
+                    return True
+                status = getattr(response, "status_code", None)
+                self._logger.warning(
+                    "[SubtitleManualUpload] Jellyfin 增量路径刷新失败，回退全库刷新 name=%s status=%s",
+                    name,
+                    status,
+                )
+            except Exception as exc:
+                self._logger.warning(
+                    "[SubtitleManualUpload] Jellyfin 增量路径刷新异常，回退全库刷新 name=%s error=%s",
+                    name,
+                    exc,
+                )
+
+        try:
+            response = request_utils.post_res(
+                base_url + "Library/Refresh",
+                params=params,
+                timeout=_REQUEST_TIMEOUT_SECONDS,
+            )
+        except Exception as exc:
+            self._logger.warning("[SubtitleManualUpload] Jellyfin 全库刷新请求异常 name=%s error=%s", name, exc)
+            return False
+        if response is None or not 200 <= response.status_code < 300:
+            status = getattr(response, "status_code", None)
+            self._logger.warning("[SubtitleManualUpload] Jellyfin 全库刷新失败 name=%s status=%s", name, status)
+            return False
+        self._logger.info("[SubtitleManualUpload] 已触发 Jellyfin 全库刷新 name=%s", name)
+        return True
 
     def _start_external_track_scan(self, name: str, instance: Any, request_utils: Any) -> bool:
         host = getattr(instance, "_host", None)
